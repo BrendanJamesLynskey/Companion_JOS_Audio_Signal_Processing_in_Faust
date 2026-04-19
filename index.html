@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Companion to Audio Signal Processing in Faust — Julius O. Smith III</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+<style>
+:root {
+  --bg: #0a0b0f;
+  --bg2: #12141c;
+  --bg3: #1a1d2a;
+  --fg: #d4d6e0;
+  --fg-dim: #8a8d9a;
+  --accent: #e8a44a;
+  --accent2: #4a9de8;
+  --accent3: #5ce89a;
+  --accent4: #e85a7a;
+  --accent5: #b06ae8;
+  --border: #2a2d3a;
+  --glow: rgba(232,164,74,0.15);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:16px}
+body{background:var(--bg);color:var(--fg);font-family:'Palatino Linotype','Book Antiqua',Palatino,'Georgia',serif;line-height:1.75;overflow-x:hidden}
+::selection{background:var(--accent);color:var(--bg)}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .2s}
+a:hover{border-bottom-color:var(--accent)}
+
+header{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2rem;position:relative;overflow:hidden}
+header canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;opacity:.35}
+header .content{position:relative;z-index:1;max-width:820px}
+header h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:300;letter-spacing:.05em;color:var(--accent);text-shadow:0 0 60px rgba(232,164,74,.3);margin-bottom:.5em}
+header h1 em{font-style:italic;color:var(--fg);font-weight:400}
+header .subtitle{font-size:1.15rem;color:var(--fg-dim);max-width:640px;margin:0 auto 2em}
+header .people{display:flex;gap:2rem;justify-content:center;flex-wrap:wrap;margin-bottom:2em}
+header .people span{font-size:.95rem;color:var(--fg);padding:.4em 1em;border:1px solid var(--border);border-radius:2px;background:rgba(26,29,42,.7)}
+
+nav#toc{position:sticky;top:0;z-index:100;background:rgba(10,11,15,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:.6rem 1rem;overflow-x:auto;white-space:nowrap;text-align:center}
+nav#toc a{display:inline-block;font-size:.8rem;color:var(--fg-dim);padding:.3em .8em;margin:0 .1em;letter-spacing:.04em;text-transform:uppercase;font-family:'Lucida Console',Monaco,monospace;transition:color .2s;border-bottom:none}
+nav#toc a:hover,nav#toc a.active{color:var(--accent)}
+
+section{max-width:900px;margin:0 auto;padding:4rem 1.5rem;border-bottom:1px solid var(--border)}
+section:last-of-type{border-bottom:none}
+h2{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:300;color:var(--accent);margin-bottom:.3em;letter-spacing:.03em}
+h2 .num{font-family:'Lucida Console',Monaco,monospace;font-size:.7em;color:var(--fg-dim);margin-right:.5em}
+h3{font-size:1.2rem;color:var(--accent2);margin:2em 0 .5em;font-weight:400}
+h4{font-size:1.02rem;color:var(--accent3);margin:1.4em 0 .4em;font-weight:500;letter-spacing:.02em}
+p{margin-bottom:1.2em}
+.lead{font-size:1.08rem;color:var(--fg);margin-bottom:1.5em}
+
+.viz{margin:2em 0;background:var(--bg2);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.viz canvas{display:block;width:100%;cursor:crosshair}
+.viz-caption{font-size:.8rem;color:var(--fg-dim);padding:.6em 1em;border-top:1px solid var(--border);font-family:'Lucida Console',Monaco,monospace}
+
+.controls{display:flex;flex-wrap:wrap;gap:.8rem;padding:.8em 1em;background:var(--bg3);border-top:1px solid var(--border);align-items:center}
+.controls label{font-size:.78rem;color:var(--fg-dim);font-family:'Lucida Console',Monaco,monospace;display:flex;align-items:center;gap:.4em}
+.controls input[type="range"]{width:120px;accent-color:var(--accent)}
+.controls select{background:var(--bg);color:var(--fg);border:1px solid var(--border);padding:.3em .5em;font-size:.78rem;border-radius:2px;font-family:inherit}
+.controls button,.btn{background:var(--accent);color:var(--bg);border:none;padding:.4em 1em;font-size:.78rem;font-family:'Lucida Console',Monaco,monospace;cursor:pointer;border-radius:2px;letter-spacing:.03em;transition:background .2s}
+.controls button:hover,.btn:hover{background:#f0b860}
+.btn-outline{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.btn-outline:hover{background:var(--accent);color:var(--bg)}
+
+.math{display:block;text-align:center;padding:1.4em 1.2em;margin:1.5em 0;background:var(--bg2);border-left:3px solid var(--accent);font-size:1.15rem;color:var(--fg);overflow-x:auto;border-radius:0 4px 4px 0}
+.math .katex{font-size:1.25em}
+.math-inline .katex{font-size:1.0em}
+
+.timeline{position:relative;padding:1em 0 1em 2em;margin:2em 0}
+.timeline::before{content:'';position:absolute;left:.6em;top:0;bottom:0;width:2px;background:var(--border)}
+.timeline-item{position:relative;margin-bottom:1.8em;padding-left:1.5em}
+.timeline-item::before{content:'';position:absolute;left:-1.95em;top:.5em;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+.timeline-year{font-family:'Lucida Console',Monaco,monospace;color:var(--accent);font-size:.85rem;margin-bottom:.2em}
+.timeline-text{font-size:.92rem;color:var(--fg-dim)}
+
+blockquote{border-left:3px solid var(--accent5);padding:.8em 1.2em;margin:1.5em 0;color:var(--fg-dim);font-style:italic;background:rgba(176,106,232,.05)}
+blockquote cite{display:block;font-size:.85rem;color:var(--accent5);margin-top:.5em;font-style:normal}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.5em;margin:1.5em 0}
+@media(max-width:700px){.grid-2{grid-template-columns:1fr}}
+
+.references{margin-top:2em;padding:1.5em;background:var(--bg2);border:1px solid var(--border);border-radius:4px}
+.references h3{margin-top:0}
+.references ol{padding-left:1.5em}
+.references li{font-size:.85rem;color:var(--fg-dim);margin-bottom:.5em;line-height:1.5}
+.references li em{color:var(--fg)}
+
+footer{text-align:center;padding:3em 1.5em;color:var(--fg-dim);font-size:.85rem;border-top:1px solid var(--border)}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--fg-dim)}
+
+.expandable{margin:1.5em 0;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.expandable summary{padding:.8em 1.2em;background:var(--bg3);cursor:pointer;font-size:.9rem;color:var(--accent5);font-family:'Lucida Console',Monaco,monospace;letter-spacing:.03em;list-style:none;display:flex;align-items:center;gap:.5em}
+.expandable summary::before{content:'\25B6';font-size:.7em;transition:transform .2s}
+details[open] summary::before{transform:rotate(90deg)}
+.expandable summary:hover{color:var(--fg)}
+.expandable .inner{padding:1.2em 1.4em;background:rgba(176,106,232,.04)}
+.expandable .inner p{margin-bottom:.8em}
+.expandable .inner p:last-child{margin-bottom:0}
+
+.note{font-size:.85rem;color:var(--fg-dim);margin:1em 0;padding:.6em 1em;border-left:2px solid var(--accent3);background:rgba(92,232,154,.05)}
+
+pre.faust{background:#0d1017;border-left:3px solid var(--accent3);border-radius:0 4px 4px 0;padding:1.1em 1.2em;font-family:'Lucida Console',Monaco,'Consolas',monospace;font-size:.88rem;line-height:1.55;color:var(--fg);overflow-x:auto;margin:1.4em 0;white-space:pre;tab-size:2}
+pre.faust .kw{color:var(--accent5);font-weight:600}
+pre.faust .op{color:var(--accent);font-weight:600}
+pre.faust .num{color:var(--accent3)}
+pre.faust .id{color:var(--accent2)}
+pre.faust .cm{color:var(--fg-dim);font-style:italic}
+pre.faust .str{color:var(--accent4)}
+pre.faust .lib{color:#f4c97a}
+
+code.inl{font-family:'Lucida Console',Monaco,monospace;font-size:.9em;background:var(--bg3);border:1px solid var(--border);padding:.08em .4em;border-radius:3px;color:var(--accent3)}
+
+.people-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1em;margin:1.5em 0}
+.person{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1em 1.1em}
+.person .nm{color:var(--accent);font-size:1.0rem;margin-bottom:.2em}
+.person .yr{font-family:'Lucida Console',Monaco,monospace;color:var(--fg-dim);font-size:.75rem;margin-bottom:.5em}
+.person .bio{font-size:.86rem;color:var(--fg-dim);line-height:1.55}
+
+table.simple{width:100%;border-collapse:collapse;margin:1.5em 0;font-size:.88rem}
+table.simple th,table.simple td{padding:.55em .8em;border:1px solid var(--border);text-align:left;vertical-align:top}
+table.simple th{background:var(--bg3);color:var(--accent);font-weight:500;font-family:'Lucida Console',Monaco,monospace;font-size:.78rem;letter-spacing:.03em;text-transform:uppercase}
+table.simple td code{font-family:'Lucida Console',Monaco,monospace;color:var(--accent3);font-size:.88em}
+
+.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:1em;margin:1.5em 0}
+.side-by-side .lbl{font-family:'Lucida Console',Monaco,monospace;font-size:.72rem;color:var(--fg-dim);letter-spacing:.04em;text-transform:uppercase;margin-bottom:.3em}
+@media(max-width:720px){.side-by-side{grid-template-columns:1fr}}
+
+.tag{display:inline-block;font-family:'Lucida Console',Monaco,monospace;font-size:.7rem;color:var(--accent2);border:1px solid var(--accent2);padding:.08em .5em;border-radius:2px;margin:0 .3em 0 0;letter-spacing:.03em}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- HERO                                                           -->
+<!-- ============================================================ -->
+<header>
+  <canvas id="heroCanvas"></canvas>
+  <div class="content">
+    <h1>Companion to <em>Audio Signal Processing in Faust</em></h1>
+    <p class="subtitle">
+      A guide to Julius O. Smith III's online textbook <a href="https://ccrma.stanford.edu/~jos/aspf/" target="_blank">Audio Signal Processing in Faust</a> — the functional DSP language invented at Grame by Orlarey, Fober &amp; Letz, and the block-diagram algebra that makes it expressive enough to capture a Karplus-Strong string, an 8-channel feedback delay network, or a compressor in a handful of lines.
+    </p>
+    <div class="people">
+      <span>Julius O. Smith III</span>
+      <span>Yann Orlarey</span>
+      <span>Dominique Fober</span>
+      <span>Stéphane Letz</span>
+      <span>Max Mathews</span>
+    </div>
+    <a href="#ch1" class="btn">Begin the tour &#x2193;</a>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<!-- TOC                                                            -->
+<!-- ============================================================ -->
+<nav id="toc">
+  <a href="#ch1">1 &middot; Why Faust</a>
+  <a href="#ch2">2 &middot; History</a>
+  <a href="#ch3">3 &middot; Block Algebra</a>
+  <a href="#ch4">4 &middot; Types</a>
+  <a href="#ch5">5 &middot; Oscillators</a>
+  <a href="#ch6">6 &middot; Delays &amp; Filters</a>
+  <a href="#ch7">7 &middot; Recursion</a>
+  <a href="#ch8">8 &middot; Standard Filters</a>
+  <a href="#ch9">9 &middot; Physical Models</a>
+  <a href="#ch10">10 &middot; Toolchain</a>
+  <a href="#ch11">11 &middot; Case Studies</a>
+  <a href="#ch12">12 &middot; Legacy</a>
+</nav>
+
+<!-- ============================================================ -->
+<!-- CH 1 · PROLOGUE                                                -->
+<!-- ============================================================ -->
+<section id="ch1">
+  <h2><span class="num">1</span>Prologue &mdash; Why Faust</h2>
+  <p class="lead">
+    Faust (<em>Functional AUdio STream</em>) is a domain-specific language for real-time
+    digital signal processing. A Faust program is a single algebraic expression that
+    describes a block diagram; the compiler turns that expression into efficient
+    C++, Rust, LLVM IR, JavaScript or WebAssembly. One thirty-line file becomes a
+    VST plug-in, an iOS app, an ESP32 firmware image, or a web-audio node.
+  </p>
+
+  <p>
+    The language was designed in 2002 at <a href="https://www.grame.fr/" target="_blank">Grame</a>
+    (Lyon) by Yann Orlarey, Dominique Fober and Stéphane Letz, with an explicit
+    goal: replace the error-prone loops and buffer pointers of C/C++ DSP with a
+    purely functional, sample-accurate, algebraic notation that you could read the
+    way an electronics engineer reads a block diagram. Julius O. Smith III &mdash; long
+    associated with the CCRMA lab at Stanford and author of the four-volume
+    <em>Mathematics of the DFT / Introduction to Digital Filters / Physical Audio
+    Signal Processing / Spectral Audio Signal Processing</em> tetralogy &mdash; adopted
+    Faust as the <em>lingua franca</em> of his fifth online book,
+    <a href="https://ccrma.stanford.edu/~jos/aspf/" target="_blank"><em>Audio Signal
+    Processing in Faust</em></a>, which this guide accompanies.
+  </p>
+
+  <h3>What Faust buys you</h3>
+  <table class="simple">
+    <thead><tr><th>Property</th><th>Consequence</th></tr></thead>
+    <tbody>
+      <tr><td>Purely functional</td><td>no mutable state outside <code class="inl">~</code>; referentially transparent; trivially parallel</td></tr>
+      <tr><td>Typed signals</td><td>every expression has a signature <code class="inl">(n &#8594; m)</code>; compiler catches channel mismatches at compile time</td></tr>
+      <tr><td>Block-diagram semantics</td><td>five composition operators (<code class="inl">: , &lt;: :&gt; ~</code>) match exactly what you draw on paper</td></tr>
+      <tr><td>Sample-accurate</td><td>no block-size assumption in the source; compiler vectorises as it pleases</td></tr>
+      <tr><td>Multi-target backend</td><td>one file &#8594; C++, Rust, LLVM, WASM, JavaScript, Julia, Cmajor, JSFX, Cuda&hellip;</td></tr>
+      <tr><td>Mathematical transparency</td><td>the compiler can print the normalised block diagram and the symbolic signal expression</td></tr>
+    </tbody>
+  </table>
+
+  <h3>A first example &mdash; a one-pole lowpass in three tokens</h3>
+  <pre class="faust"><span class="cm">// A one-pole smoother with pole at a = 0.99.</span>
+<span class="id">process</span> <span class="op">=</span> <span class="op">+</span> <span class="op">~</span> <span class="op">*</span>(<span class="num">0.99</span>) <span class="op">:</span> <span class="op">_</span>;</pre>
+  <p>
+    Read left to right: the input feeds an adder; the adder's output feeds a
+    multiplier by <code class="inl">0.99</code>; the multiplier's output feeds back into
+    the adder via <code class="inl">~</code>, which the compiler interprets as a single-sample
+    delay in the feedback path. The trailing <code class="inl">: _</code> routes the result
+    to the output. The difference equation is
+  </p>
+  <div class="math">$$y[n] \;=\; x[n] + 0.99\,y[n-1]$$</div>
+  <p>
+    and the transfer function is $H(z) = 1/(1-0.99\,z^{-1})$. Three tokens of Faust,
+    an hour of C, and an entire afternoon of MATLAB.
+  </p>
+
+  <h3>This guide</h3>
+  <p>
+    We will rebuild Faust's block-diagram algebra from scratch, translate its type
+    system into plain English, then work through the progression laid out in JOS's
+    book: oscillators, delay lines, recursive filters, classical filter topologies
+    (biquad, allpass, comb, Schroeder, FDN), physical models (Karplus-Strong,
+    waveguides), and three worked case studies (channel strip, reverb, nonlinear
+    shelf). A final chapter covers the toolchain &mdash; Faust IDE, the <code class="inl">faust2&hellip;</code>
+    script family, the standard libraries &mdash; and Faust's continuing role in
+    research on differentiable DSP and neural audio.
+  </p>
+
+  <div class="note">
+    Every Faust listing on this page is copy-pasteable into the
+    <a href="https://faustide.grame.fr" target="_blank">Faust IDE</a>. Every JavaScript
+    demo computes the same algorithm in-browser via Web Audio so you can hear the
+    result without compiling anything.
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 2 · HISTORY                                                 -->
+<!-- ============================================================ -->
+<section id="ch2">
+  <h2><span class="num">2</span>A History of Audio Programming Languages</h2>
+  <p class="lead">
+    Faust did not arrive in a vacuum. It is the youngest surviving member of a
+    sixty-year lineage that began with Max Mathews pointing the first digital
+    audio loudspeaker at a room full of Bell Labs engineers in 1957 and playing
+    them a computer-generated melody. Every language since has answered the same
+    two questions in a different order: <em>how do you describe a signal flow</em>,
+    and <em>how fast do you want it to run</em>?
+  </p>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-year">1957 &mdash; Music I</div>
+      <div class="timeline-text"><strong>Max Mathews</strong> at Bell Labs writes <em>Music I</em> on an IBM 704 &mdash; a single triangle oscillator, offline, non-real-time, the first digital synthesiser. By <em>Music III</em> (1960) the language introduces <strong>unit generators</strong>, the enduring abstraction. <em>Music V</em> (1969) is portable Fortran.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1986 &mdash; CSound</div>
+      <div class="timeline-text"><strong>Barry Vercoe</strong> at MIT Media Lab releases CSound, a direct C descendant of Music-N. Separates an <em>orchestra file</em> of unit-generator instruments from a <em>score file</em> of notes. Still in active use forty years later.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1988 &mdash; Max</div>
+      <div class="timeline-text"><strong>Miller Puckette</strong> at IRCAM writes <em>Max</em> (named after Mathews) &mdash; graphical patching of MIDI and control-rate objects. David Zicarelli ports it to the Macintosh; <strong>MSP</strong> (1997) adds audio-rate signal objects and it becomes <em>Max/MSP</em>. Commercial, closed-source.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1996 &mdash; Pure Data</div>
+      <div class="timeline-text">Puckette's open-source response to Max/MSP. Same dataflow patching, free, cross-platform. Still the vehicle of choice for intermedia artists and installation work.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1996 &mdash; SuperCollider</div>
+      <div class="timeline-text"><strong>James McCartney</strong> writes SuperCollider &mdash; a Smalltalk-inspired object-oriented language with a scsynth audio server. Text-based, just-in-time compiled, live-codable. Went open source in 2002 and is the backbone of the live-coding scene (TidalCycles runs on it).</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2002 &mdash; Faust</div>
+      <div class="timeline-text"><strong>Yann Orlarey</strong>, <strong>Dominique Fober</strong> and <strong>Stéphane Letz</strong> at Grame introduce Faust at the International Computer Music Conference. Functional, statically typed, block-diagram-algebraic, compiled ahead-of-time to C++. Open source from day one.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2003 &mdash; ChucK</div>
+      <div class="timeline-text"><strong>Ge Wang</strong> and <strong>Perry Cook</strong> at Princeton release ChucK &mdash; a strongly-timed concurrent language where <code class="inl">time</code> is a first-class type. Aimed at live coding and teaching.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2010s &mdash; The WASM era</div>
+      <div class="timeline-text">Grame releases <code class="inl">faust2webaudio</code> and the browser-based Faust IDE; SuperCollider gains <code class="inl">scsynth.js</code>; JUCE embeds a Faust-JIT compiler. Real-time audio DSP runs in a browser tab.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">2020s &mdash; Differentiable</div>
+      <div class="timeline-text">The functional-pure, single-expression nature of Faust makes it an unusually clean target for automatic differentiation. Research projects (DDSP, neural Faust, <em>faust-torch</em>) back-propagate through Faust programs to learn DSP parameters from audio data.</div>
+    </div>
+  </div>
+
+  <h3>Where Faust fits</h3>
+  <table class="simple">
+    <thead><tr><th>Language</th><th>Paradigm</th><th>Execution</th><th>Graphical</th></tr></thead>
+    <tbody>
+      <tr><td>CSound</td><td>unit-generator / imperative</td><td>interpreted C engine</td><td>no</td></tr>
+      <tr><td>Max/MSP, Pd</td><td>dataflow</td><td>interpreted</td><td>yes</td></tr>
+      <tr><td>SuperCollider</td><td>object-oriented / client-server</td><td>JIT + C engine</td><td>no</td></tr>
+      <tr><td>ChucK</td><td>strongly-timed concurrent</td><td>interpreted VM</td><td>no</td></tr>
+      <tr><td><strong>Faust</strong></td><td><strong>pure functional, block-diagram algebra</strong></td><td><strong>ahead-of-time compiled to C++/Rust/WASM/LLVM</strong></td><td>no (but prints diagrams)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="people-cards">
+    <div class="person">
+      <div class="nm">Max Mathews</div>
+      <div class="yr">1926 &ndash; 2011</div>
+      <div class="bio">American electrical engineer at Bell Labs; father of computer music. Wrote Music I-V between 1957 and 1969. Late in life at CCRMA championed the radio-baton controller.</div>
+    </div>
+    <div class="person">
+      <div class="nm">Miller S. Puckette</div>
+      <div class="yr">b. 1959</div>
+      <div class="bio">Wrote Max at IRCAM (1988) and Pure Data (1996). Professor at UCSD. Long collaborator with Philippe Manoury on real-time score following.</div>
+    </div>
+    <div class="person">
+      <div class="nm">Roger Dannenberg</div>
+      <div class="yr">b. 1955</div>
+      <div class="bio">Carnegie Mellon; author of Nyquist (Lisp-based music language) and the CMU MIDI Toolkit. Co-developed score-following in the 1980s independently of Vercoe.</div>
+    </div>
+    <div class="person">
+      <div class="nm">Perry R. Cook</div>
+      <div class="yr">b. 1955</div>
+      <div class="bio">Princeton; wrote the Synthesis ToolKit (STK) and co-invented ChucK with Ge Wang. Long collaborator with JOS on physical modelling.</div>
+    </div>
+    <div class="person">
+      <div class="nm">Yann Orlarey</div>
+      <div class="yr">b. 1959</div>
+      <div class="bio">Scientific director of Grame (Lyon); principal designer of Faust. Background in functional programming &amp; lambda calculus; Faust is a direct descendant of that tradition.</div>
+    </div>
+    <div class="person">
+      <div class="nm">Dominique Fober</div>
+      <div class="yr">Grame research engineer</div>
+      <div class="bio">Co-designer of Faust; works on music representation, INScore (animated scores) and the Guido score notation system.</div>
+    </div>
+    <div class="person">
+      <div class="nm">Stéphane Letz</div>
+      <div class="yr">Grame research engineer</div>
+      <div class="bio">Co-designer of Faust; wrote JACK for OS X and much of Faust's JIT-LLVM and WASM backend infrastructure.</div>
+    </div>
+    <div class="person">
+      <div class="nm">Julius O. Smith III</div>
+      <div class="yr">b. 1953</div>
+      <div class="bio">CCRMA (Stanford). Doctoral work on digital waveguides; authored the four-volume online textbook series and the Faust companion <em>Audio Signal Processing in Faust</em>. His courses Music 220 and 320C are the canonical academic introduction to Faust.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 3 · BLOCK-DIAGRAM ALGEBRA                                   -->
+<!-- ============================================================ -->
+<section id="ch3">
+  <h2><span class="num">3</span>Faust Block-Diagram Algebra</h2>
+  <p class="lead">
+    The whole of Faust is five composition operators acting on primitive boxes.
+    Every program &mdash; a oscillator, a reverb, a compressor &mdash; is a single
+    algebraic expression built from these. Once you see them as block-diagram
+    constructors, Faust syntax vanishes and you are just reading wiring diagrams.
+  </p>
+
+  <h3>The five operators</h3>
+  <table class="simple">
+    <thead><tr><th>Operator</th><th>Name</th><th>Block diagram meaning</th><th>Type rule</th></tr></thead>
+    <tbody>
+      <tr><td><code class="inl">A : B</code></td><td>sequential</td><td>outputs of A wired to inputs of B</td><td>(a&#8594;b) : (b&#8594;c) &#8658; (a&#8594;c)</td></tr>
+      <tr><td><code class="inl">A , B</code></td><td>parallel</td><td>A and B placed side-by-side, disjoint buses</td><td>(a&#8594;b) , (c&#8594;d) &#8658; (a+c &#8594; b+d)</td></tr>
+      <tr><td><code class="inl">A &lt;: B</code></td><td>split</td><td>each output of A fan-out-broadcast to inputs of B</td><td>(a&#8594;b) &lt;: (kb&#8594;c) &#8658; (a&#8594;c), k &#8712; &#8469;</td></tr>
+      <tr><td><code class="inl">A :&gt; B</code></td><td>merge</td><td>outputs of A summed k-at-a-time to inputs of B</td><td>(a&#8594;kb) :&gt; (b&#8594;c) &#8658; (a&#8594;c)</td></tr>
+      <tr><td><code class="inl">A ~ B</code></td><td>recursive</td><td>outputs of A fed back through B, via a 1-sample delay</td><td>(a+c&#8594;b) ~ (b&#8594;c) &#8658; (a&#8594;b)</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    Operator precedence (tightest first): <code class="inl">~</code> , <code class="inl">,</code> , <code class="inl">:</code> , <code class="inl">&lt;:</code> , <code class="inl">:&gt;</code>.
+    Parentheses disambiguate. The recursion operator <code class="inl">~</code> is magic: Faust
+    inserts a one-sample delay in the feedback path so the expression is
+    well-defined (otherwise the compiler would need to predict the future).
+  </p>
+
+  <h3>Primitive boxes you will meet everywhere</h3>
+  <table class="simple">
+    <thead><tr><th>Box</th><th>Signature</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code class="inl">_</code></td><td>1 &#8594; 1</td><td>identity (through-wire)</td></tr>
+      <tr><td><code class="inl">!</code></td><td>1 &#8594; 0</td><td>cut (drops the signal on the floor)</td></tr>
+      <tr><td><code class="inl">+</code>, <code class="inl">-</code>, <code class="inl">*</code>, <code class="inl">/</code></td><td>2 &#8594; 1</td><td>sample-wise arithmetic</td></tr>
+      <tr><td><code class="inl">0.5</code></td><td>0 &#8594; 1</td><td>constant 0.5</td></tr>
+      <tr><td><code class="inl">@(d)</code></td><td>1 &#8594; 1</td><td>delay of <em>d</em> samples</td></tr>
+      <tr><td><code class="inl">mem</code></td><td>1 &#8594; 1</td><td>1-sample delay (= <code class="inl">@(1)</code>)</td></tr>
+      <tr><td><code class="inl">+(0.5)</code></td><td>1 &#8594; 1</td><td>partial application: add 0.5</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    Partial application is a functional-programming trick: <code class="inl">+</code> takes two signals,
+    but <code class="inl">+(0.5)</code> has already been given one of them (the constant 0.5) and
+    therefore takes only one signal. This is the reason <code class="inl">process = _ : +(0.5)</code>
+    compiles to "add 0.5 to the input".
+  </div>
+
+  <h3>Worked example &mdash; the five operators on paper</h3>
+  <pre class="faust"><span class="cm">// A: sequential  ─ two gains in series</span>
+<span class="id">A</span> <span class="op">=</span> <span class="op">*</span>(<span class="num">0.7</span>) <span class="op">:</span> <span class="op">*</span>(<span class="num">1.2</span>);      <span class="cm">// (1 → 1) : (1 → 1)  ⇒  1 → 1</span>
+
+<span class="cm">// B: parallel ─ stereo pair of independent gains</span>
+<span class="id">B</span> <span class="op">=</span> <span class="op">*</span>(<span class="num">0.7</span>) <span class="op">,</span> <span class="op">*</span>(<span class="num">1.2</span>);      <span class="cm">// (1→1) , (1→1)     ⇒  2 → 2</span>
+
+<span class="cm">// C: split  ─ one input fed to both channels of a stereo pair</span>
+<span class="id">C</span> <span class="op">=</span> <span class="op">_</span> <span class="op">&lt;:</span> <span class="op">*</span>(<span class="num">0.7</span>) <span class="op">,</span> <span class="op">*</span>(<span class="num">1.2</span>); <span class="cm">// (1→1) &lt;: (2→2)    ⇒  1 → 2  (mono → stereo)</span>
+
+<span class="cm">// D: merge ─ stereo summed to mono then gain</span>
+<span class="id">D</span> <span class="op">=</span> <span class="op">_</span> <span class="op">,</span> <span class="op">_</span> <span class="op">:&gt;</span> <span class="op">*</span>(<span class="num">0.5</span>);    <span class="cm">// (2→2) :&gt; (1→1)    ⇒  2 → 1  (stereo → mono)</span>
+
+<span class="cm">// E: recursive ─ the one-pole smoother we have already met</span>
+<span class="id">E</span> <span class="op">=</span> <span class="op">+</span> <span class="op">~</span> <span class="op">*</span>(<span class="num">0.99</span>);          <span class="cm">// (1+1→1) ~ (1→1)   ⇒  1 → 1</span></pre>
+
+  <h3>Block-diagram construction kit</h3>
+  <p>
+    Pick two primitive boxes and an operator. The panel below prints the resulting
+    Faust expression, draws the block diagram, and reports the signal-type signature.
+  </p>
+  <div class="viz">
+    <canvas id="bdkCanvas" height="260" style="height:260px"></canvas>
+    <div class="controls">
+      <label>A
+        <select id="bdkA">
+          <option value="_">_  (through)</option>
+          <option value="!">!  (cut)</option>
+          <option value="+" selected>+  (adder)</option>
+          <option value="*">*  (mul)</option>
+          <option value="0.5">0.5 (const)</option>
+          <option value="@(10)">@(10) (delay 10)</option>
+          <option value="mem">mem (1-samp delay)</option>
+        </select>
+      </label>
+      <label>op
+        <select id="bdkOp">
+          <option value=":" selected>:  sequential</option>
+          <option value=",">,  parallel</option>
+          <option value="<:">&lt;: split</option>
+          <option value=":>">:&gt; merge</option>
+          <option value="~">~  recursive</option>
+        </select>
+      </label>
+      <label>B
+        <select id="bdkB">
+          <option value="_">_  (through)</option>
+          <option value="!">!  (cut)</option>
+          <option value="+">+  (adder)</option>
+          <option value="*" selected>*  (mul)</option>
+          <option value="0.5">0.5 (const)</option>
+          <option value="@(10)">@(10)</option>
+          <option value="mem">mem</option>
+          <option value="*(0.5)">*(0.5)</option>
+          <option value="*(0.99)">*(0.99)</option>
+        </select>
+      </label>
+      <span id="bdkSig" style="font-family:'Lucida Console',monospace;color:#5ce89a;font-size:.85rem"></span>
+    </div>
+    <div class="viz-caption">Top: block diagram drawn from the two boxes and operator you chose. Bottom: Faust expression and the inferred (ins &#8594; outs) type.</div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 4 · TYPE SYSTEM                                             -->
+<!-- ============================================================ -->
+<section id="ch4">
+  <h2><span class="num">4</span>The Type System</h2>
+  <p class="lead">
+    Faust's types are deliberately small. There are <em>scalar</em> types for individual
+    samples, and there is one <em>signal</em> type: an ordered tuple of scalar streams with
+    a known cardinality and a known sample rate.
+  </p>
+
+  <h3>Scalar types</h3>
+  <table class="simple">
+    <thead><tr><th>Name</th><th>What it is</th><th>Example literal</th></tr></thead>
+    <tbody>
+      <tr><td><code class="inl">int</code></td><td>32-bit signed integer</td><td><code class="inl">42</code>, <code class="inl">-3</code></td></tr>
+      <tr><td><code class="inl">float</code></td><td>single-precision IEEE 754 by default (compile flags select <code class="inl">double</code> or <code class="inl">quad</code>)</td><td><code class="inl">0.5</code>, <code class="inl">3.14e-2</code></td></tr>
+      <tr><td><code class="inl">bool</code></td><td>represented as 0 / 1 float, returned by comparison operators</td><td><code class="inl">x &lt; 0.5</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Signal types &mdash; the (n &#8594; m) signature</h3>
+  <p>
+    Every Faust expression has a type of the form $(n \rightarrow m)$, read
+    <em>n inputs, m outputs</em>. The compiler infers this by structural induction
+    over the five operators and the primitive boxes. Type errors are reported
+    as mismatches in cardinality &mdash; for example <code class="inl">_ : (_,_)</code> fails
+    because the left side produces one signal but the right side consumes two.
+  </p>
+
+  <h3>Sample rates</h3>
+  <p>
+    Most Faust boxes run at the full audio sample rate. Some &mdash; notably
+    UI controls (<code class="inl">hslider</code>, <code class="inl">vslider</code>, <code class="inl">button</code>,
+    <code class="inl">checkbox</code>) &mdash; run at <em>control rate</em>: the compiler is
+    free to evaluate them once per block rather than once per sample. The
+    <code class="inl">si.smoo</code> and <code class="inl">si.polySmooth</code> helpers in
+    <code class="inl">signals.lib</code> exist precisely to interpolate a control-rate slider
+    up to audio rate without zipper noise.
+  </p>
+
+  <h3>A complete minimal program</h3>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="cm">// Two sliders at control rate...</span>
+<span class="id">gain</span>  <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"gain"</span>, <span class="num">0.5</span>, <span class="num">0</span>, <span class="num">1</span>, <span class="num">0.01</span>) <span class="op">:</span> <span class="id">si.smoo</span>;
+<span class="id">bias</span>  <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"bias"</span>, <span class="num">0.0</span>, <span class="op">-</span><span class="num">1</span>, <span class="num">1</span>, <span class="num">0.01</span>) <span class="op">:</span> <span class="id">si.smoo</span>;
+
+<span class="cm">// ...applied to a single mono input.</span>
+<span class="id">process</span> <span class="op">=</span> <span class="op">_</span> <span class="op">:</span> <span class="op">+</span>(<span class="id">bias</span>) <span class="op">:</span> <span class="op">*</span>(<span class="id">gain</span>) <span class="op">:</span> <span class="op">*</span>(<span class="num">0.8</span>);</pre>
+  <p>
+    The type of <code class="inl">process</code> is $(1 \rightarrow 1)$: one input channel, one
+    output. If the input were stereo we would write
+    <code class="inl">process = (_:+ (bias):*(gain)) , (_:+ (bias):*(gain))</code> or, more
+    idiomatically, <code class="inl">process = par(i, 2, +(bias) : *(gain));</code>.
+  </p>
+
+  <div class="note">
+    The <code class="inl">par(i, N, expr)</code> iterator, together with <code class="inl">seq</code>, <code class="inl">sum</code>
+    and <code class="inl">prod</code>, lets you write a chain of any length in constant source
+    size. A 32-channel limiter is the same three lines as a 2-channel one.
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 5 · OSCILLATORS                                             -->
+<!-- ============================================================ -->
+<section id="ch5">
+  <h2><span class="num">5</span>Basic Oscillators</h2>
+  <p class="lead">
+    The simplest useful Faust programs are oscillators. They also make a nice
+    tour of the language: a phasor exposes recursion; a sawtooth exposes
+    aliasing; a wavetable sine exposes table lookup; a polyBLEP exposes the
+    library ecosystem.
+  </p>
+
+  <h3>5.1 The ramp phasor</h3>
+  <p>
+    A phasor is a 0&nbsp;Hz-to-Nyquist sawtooth that ramps from 0 to 1 at a
+    controlled frequency. In Faust:
+  </p>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="cm">// ramp = fractional counter that wraps at 1.0</span>
+<span class="id">phasor</span>(<span class="id">f</span>) <span class="op">=</span> <span class="id">f</span><span class="op">/</span><span class="id">ma.SR</span> <span class="op">:</span> (<span class="op">+</span> <span class="op">:</span> <span class="id">ma.frac</span>) <span class="op">~</span> <span class="op">_</span>;
+
+<span class="id">process</span> <span class="op">=</span> <span class="id">phasor</span>(<span class="num">220</span>);   <span class="cm">// 220 Hz ramp 0…1</span></pre>
+  <p>
+    The <code class="inl">~ _</code> part is Faust shorthand for "feed the output back into the
+    adder through a one-sample delay", exactly as in Ch 3. The <code class="inl">ma.frac</code>
+    box (from <code class="inl">maths.lib</code>) keeps the counter in [0, 1). Divide a sawtooth
+    by 0.5 and subtract 1 and you have a symmetric bipolar ramp.
+  </p>
+
+  <h3>5.2 A sine by table lookup</h3>
+  <p>
+    Faust's standard library defines <code class="inl">os.osc(f)</code>, an anti-aliased
+    wavetable sine. Internally it is a phasor driving a 1024-sample cosine
+    table with linear interpolation:
+  </p>
+  <pre class="faust"><span class="cm">// Idealised – the real implementation lives in oscillators.lib.</span>
+<span class="id">osc</span>(<span class="id">f</span>) <span class="op">=</span> <span class="id">phasor</span>(<span class="id">f</span>) <span class="op">*</span> <span class="id">N</span> <span class="op">:</span> <span class="id">rdtable</span>(<span class="id">N</span>, <span class="id">sineTable</span>, <span class="op">_</span>)
+  <span class="kw">with</span> {
+    <span class="id">N</span> <span class="op">=</span> <span class="num">1024</span>;
+    <span class="id">sineTable</span> <span class="op">=</span> <span class="id">ba.time</span> <span class="op">:</span> <span class="op">*</span>(<span class="num">2.0</span><span class="op">*</span><span class="id">ma.PI</span><span class="op">/</span><span class="id">N</span>) <span class="op">:</span> <span class="id">sin</span>;
+  };</pre>
+
+  <h3>5.3 Aliasing and the polyBLEP fix</h3>
+  <p>
+    A raw sawtooth has a discontinuity every period. Its Fourier series
+    $\sum_{n} (-1)^{n+1}/n$ does not decay fast enough, so at sample rate 44.1 kHz
+    a 5 kHz sawtooth contains energy above Nyquist that folds back as audible
+    aliasing. The standard fix is the <strong>polyBLEP</strong> (polynomial band-limited
+    step) correction of Välimäki &amp; Huovilainen: subtract a pre-computed
+    residual around each discontinuity. Faust's
+    <code class="inl">os.sawtooth(f)</code> and <code class="inl">os.square(f)</code> implement this out of the
+    box.
+  </p>
+
+  <h3>Interactive: hear the oscillators</h3>
+  <div class="viz">
+    <canvas id="oscViz" height="220" style="height:220px"></canvas>
+    <div class="controls">
+      <label>Wave
+        <select id="oscWave">
+          <option value="sine" selected>sine</option>
+          <option value="saw">saw (naive)</option>
+          <option value="sawBL">saw (polyBLEP)</option>
+          <option value="square">square (polyBLEP)</option>
+          <option value="tri">triangle</option>
+        </select>
+      </label>
+      <label>f <input type="range" id="oscF" min="55" max="2000" value="220" step="1"><span id="oscFVal">220 Hz</span></label>
+      <button id="oscPlay">&#9654; play</button>
+      <button id="oscStop">&#9632; stop</button>
+    </div>
+    <div class="viz-caption">Left: time-domain waveform for one period. Right: magnitude spectrum via a 1024-point FFT. Try saw-naive vs saw-polyBLEP at 2 kHz to see aliases fold back.</div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 6 · DELAYS AND FILTERS                                      -->
+<!-- ============================================================ -->
+<section id="ch6">
+  <h2><span class="num">6</span>Delay Lines and Filters</h2>
+  <p class="lead">
+    Every linear time-invariant system can be built from delays, adders and
+    multipliers. Faust gives you <code class="inl">@(d)</code> for integer delays,
+    <code class="inl">de.delay(maxN, n, x)</code> for variable-length delays, and
+    <code class="inl">de.fdelay(maxN, n, x)</code> for fractional delays. The filter library
+    <code class="inl">filters.lib</code> sits on top.
+  </p>
+
+  <h3>The one-pole lowpass, revisited</h3>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="cm">// y[n] = (1-a)·x[n] + a·y[n-1]</span>
+<span class="id">lp1</span>(<span class="id">a</span>) <span class="op">=</span> <span class="op">*</span>(<span class="num">1.0</span><span class="op">-</span><span class="id">a</span>) <span class="op">:</span> <span class="op">+</span> <span class="op">~</span> <span class="op">*</span>(<span class="id">a</span>);
+
+<span class="cm">// Cutoff f_c at -3 dB  ⇒  a = exp(-2π f_c / SR)</span>
+<span class="id">process</span> <span class="op">=</span> <span class="id">lp1</span>(<span class="id">exp</span>(<span class="op">-</span><span class="num">2.0</span><span class="op">*</span><span class="id">ma.PI</span><span class="op">*</span><span class="num">1000.0</span><span class="op">/</span><span class="id">ma.SR</span>));</pre>
+
+  <h3>The biquad &mdash; direct-form II transposed</h3>
+  <p>
+    A biquad implements any second-order transfer function:
+  </p>
+  <div class="math">$$H(z) = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}{1 + a_1 z^{-1} + a_2 z^{-2}}$$</div>
+  <p>
+    Faust's <code class="inl">fi.tf2</code> and <code class="inl">fi.iir</code> wrap this for you:
+  </p>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="cm">// fi.tf2(b0, b1, b2, a1, a2) — normalised biquad.</span>
+<span class="id">biquad</span>(<span class="id">b0</span>,<span class="id">b1</span>,<span class="id">b2</span>,<span class="id">a1</span>,<span class="id">a2</span>) <span class="op">=</span> <span class="id">fi.tf2</span>(<span class="id">b0</span>,<span class="id">b1</span>,<span class="id">b2</span>,<span class="id">a1</span>,<span class="id">a2</span>);
+
+<span class="cm">// Resonant lowpass (RBJ cookbook) at cutoff fc, Q.</span>
+<span class="id">resLP</span>(<span class="id">fc</span>,<span class="id">q</span>) <span class="op">=</span> <span class="id">fi.resonlp</span>(<span class="id">fc</span>, <span class="id">q</span>, <span class="num">1.0</span>);
+
+<span class="id">process</span> <span class="op">=</span> <span class="id">resLP</span>(<span class="num">1200</span>, <span class="num">4.0</span>);</pre>
+
+  <h3>Interactive: biquad frequency response</h3>
+  <div class="viz">
+    <canvas id="bqViz" height="280" style="height:280px"></canvas>
+    <div class="controls">
+      <label>type
+        <select id="bqType">
+          <option value="lp" selected>lowpass</option>
+          <option value="hp">highpass</option>
+          <option value="bp">bandpass</option>
+          <option value="notch">notch</option>
+          <option value="peak">peak</option>
+        </select>
+      </label>
+      <label>f_c <input type="range" id="bqFc" min="50" max="18000" value="1200" step="10"><span id="bqFcVal">1200 Hz</span></label>
+      <label>Q <input type="range" id="bqQ" min="0.3" max="20" value="4" step="0.1"><span id="bqQVal">4.0</span></label>
+      <label>gain <input type="range" id="bqG" min="-18" max="18" value="6" step="0.5"><span id="bqGVal">6 dB</span></label>
+      <button id="bqPlay">&#9654; test</button>
+      <button id="bqStop">&#9632; stop</button>
+    </div>
+    <div class="viz-caption">Top: pole-zero plot on the unit circle. Bottom: magnitude response in dB, computed by evaluating H(e^{j&#969;}) at 512 frequencies. Audio test: pink noise through the filter.</div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 7 · RECURSION                                               -->
+<!-- ============================================================ -->
+<section id="ch7">
+  <h2><span class="num">7</span>Recursion &mdash; the Core of Feedback Filters</h2>
+  <p class="lead">
+    The <code class="inl">~</code> operator is the single feature that separates Faust from a
+    glorified pipeline language. Understanding it precisely is the key to reading
+    any non-trivial Faust program.
+  </p>
+
+  <h3>Semantics in one paragraph</h3>
+  <p>
+    The expression <code class="inl">A ~ B</code> requires <code class="inl">A</code> to have type
+    $(n_a + k \rightarrow n_b)$ and <code class="inl">B</code> to have type $(n_b \rightarrow k)$.
+    The compiler wires the $n_b$ outputs of A into B; B's $k$ outputs feed back
+    into A's last $k$ inputs, but through a one-sample delay. The result has
+    type $(n_a \rightarrow n_b)$. The mandatory delay is what makes the circular
+    equation well-defined.
+  </p>
+
+  <h3>Worked derivation: <code class="inl">+ ~ *(a)</code></h3>
+  <p>
+    Take <code class="inl">A = +</code> (the 2&#8594;1 adder) and <code class="inl">B = *(a)</code> (a 1&#8594;1
+    gain). Then <code class="inl">A ~ B</code> has type $(1 \rightarrow 1)$. The difference
+    equation is
+  </p>
+  <div class="math">$$y[n] \;=\; x[n] + a\,y[n-1]$$</div>
+  <p>
+    Take the z-transform of both sides:
+  </p>
+  <div class="math">$$Y(z) \;=\; X(z) + a\,z^{-1}\,Y(z) \quad\Longrightarrow\quad H(z) \;=\; \frac{Y(z)}{X(z)} \;=\; \frac{1}{1 - a\,z^{-1}}$$</div>
+  <p>
+    One pole at $z = a$. For $|a| &lt; 1$ the filter is stable; at $a \to 1$ it
+    becomes an (ideal) integrator; for $|a| &gt; 1$ it explodes. The impulse response
+    is $h[n] = a^n \cdot u[n]$ (a geometric decay), and the magnitude response is
+  </p>
+  <div class="math">$$|H(e^{j\omega})|^2 \;=\; \frac{1}{1 - 2a\cos\omega + a^2}.$$</div>
+
+  <h3>Interactive: vary <em>a</em>, see the pole and the impulse response</h3>
+  <div class="viz">
+    <canvas id="zpolViz" height="320" style="height:320px"></canvas>
+    <div class="controls">
+      <label>a <input type="range" id="zpolA" min="-0.99" max="0.99" value="0.9" step="0.01"><span id="zpolAVal">0.90</span></label>
+      <button id="zpolImp">&#9654; impulse</button>
+      <button id="zpolStop">&#9632; stop</button>
+    </div>
+    <div class="viz-caption">Left: z-plane with unit circle and pole at z=a. Middle: impulse response $h[n]=a^n$. Right: magnitude response in dB.</div>
+  </div>
+
+  <h3>Why Faust inserts the delay</h3>
+  <p>
+    Consider <code class="inl">y = y</code>. As a mathematical equation this is satisfied by any
+    $y$; as a causal real-time program it specifies nothing. Faust avoids the
+    ambiguity by defining <code class="inl">A ~ B</code> to mean <em>A's output at sample n is
+    computed from B's output at sample n&minus;1</em>. Equivalently: the compiler
+    inserts a <code class="inl">mem</code> in the feedback path. The cost is one sample of group
+    delay inside every feedback loop &mdash; which is exactly right for a digital
+    filter.
+  </p>
+
+  <h3>Multi-dimensional feedback</h3>
+  <p>
+    <code class="inl">~</code> generalises beyond scalar feedback. A state-space block that
+    consumes $n$ inputs and produces $n$ outputs can be closed on itself by
+    <code class="inl">A ~ si.bus(n)</code>, giving a self-recurrent MIMO system with $n$
+    one-sample feedback wires. This is how an 8x8 feedback delay network
+    (Ch 8) is written.
+  </p>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 8 · STANDARD FILTER TOPOLOGIES                              -->
+<!-- ============================================================ -->
+<section id="ch8">
+  <h2><span class="num">8</span>Composition Patterns for Standard Filters</h2>
+  <p class="lead">
+    Once you are fluent in the five operators and <code class="inl">~</code> you can build
+    classical filter structures from first principles &mdash; the library versions are
+    then obvious re-uses.
+  </p>
+
+  <h3>8.1 Resonant biquad from scratch</h3>
+  <p>
+    The canonical RBJ resonant lowpass (Robert Bristow-Johnson 1994) is a
+    biquad with coefficients
+  </p>
+  <div class="math">$$\omega_0 = 2\pi f_c / f_s,\quad \alpha = \sin\omega_0 / (2Q)$$</div>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="id">rbjLP</span>(<span class="id">fc</span>, <span class="id">q</span>) <span class="op">=</span> <span class="id">fi.tf2</span>(<span class="id">b0</span><span class="op">/</span><span class="id">a0</span>, <span class="id">b1</span><span class="op">/</span><span class="id">a0</span>, <span class="id">b2</span><span class="op">/</span><span class="id">a0</span>, <span class="id">a1</span><span class="op">/</span><span class="id">a0</span>, <span class="id">a2</span><span class="op">/</span><span class="id">a0</span>)
+  <span class="kw">with</span> {
+    <span class="id">w0</span>    <span class="op">=</span> <span class="num">2.0</span><span class="op">*</span><span class="id">ma.PI</span><span class="op">*</span><span class="id">fc</span><span class="op">/</span><span class="id">ma.SR</span>;
+    <span class="id">cs</span>    <span class="op">=</span> <span class="id">cos</span>(<span class="id">w0</span>);
+    <span class="id">alpha</span> <span class="op">=</span> <span class="id">sin</span>(<span class="id">w0</span>)<span class="op">/</span>(<span class="num">2.0</span><span class="op">*</span><span class="id">q</span>);
+    <span class="id">b0</span> <span class="op">=</span> (<span class="num">1.0</span><span class="op">-</span><span class="id">cs</span>)<span class="op">/</span><span class="num">2.0</span>;  <span class="id">b1</span> <span class="op">=</span> <span class="num">1.0</span><span class="op">-</span><span class="id">cs</span>;  <span class="id">b2</span> <span class="op">=</span> (<span class="num">1.0</span><span class="op">-</span><span class="id">cs</span>)<span class="op">/</span><span class="num">2.0</span>;
+    <span class="id">a0</span> <span class="op">=</span> <span class="num">1.0</span><span class="op">+</span><span class="id">alpha</span>;  <span class="id">a1</span> <span class="op">=</span> <span class="op">-</span><span class="num">2.0</span><span class="op">*</span><span class="id">cs</span>;  <span class="id">a2</span> <span class="op">=</span> <span class="num">1.0</span><span class="op">-</span><span class="id">alpha</span>;
+  };</pre>
+
+  <h3>8.2 Allpass, comb, Schroeder chain</h3>
+  <pre class="faust"><span class="cm">// 1st-order allpass</span>
+<span class="id">ap1</span>(<span class="id">a</span>) <span class="op">=</span> <span class="op">_</span> <span class="op">&lt;:</span> (<span class="op">*</span>(<span class="op">-</span><span class="id">a</span>)<span class="op">,</span> <span class="op">_</span>) <span class="op">:</span> <span class="op">+</span> <span class="op">~</span> <span class="op">*</span>(<span class="id">a</span>);
+
+<span class="cm">// Feedback comb</span>
+<span class="id">fbcomb</span>(<span class="id">N</span>, <span class="id">g</span>) <span class="op">=</span> <span class="op">+</span> <span class="op">~</span> (<span class="op">@</span>(<span class="id">N</span>) <span class="op">:</span> <span class="op">*</span>(<span class="id">g</span>));
+
+<span class="cm">// Schroeder allpass (Manfred Schroeder 1962, JASA 34)</span>
+<span class="id">schroederAP</span>(<span class="id">N</span>, <span class="id">g</span>) <span class="op">=</span> (<span class="op">+</span> <span class="op">&lt;:</span> <span class="op">@</span>(<span class="id">N</span>)<span class="op">,</span> <span class="op">*</span>(<span class="id">g</span>)) <span class="op">~</span> <span class="op">*</span>(<span class="op">-</span><span class="id">g</span>) <span class="op">:</span> (<span class="op">+</span> <span class="op">:</span> <span class="op">_</span>);
+
+<span class="cm">// A chain of four Schroeder allpasses — the core of many vintage reverbs</span>
+<span class="id">process</span> <span class="op">=</span> <span class="id">seq</span>(<span class="id">i</span>, <span class="num">4</span>, <span class="id">schroederAP</span>(<span class="num">225</span><span class="op">+</span><span class="num">347</span><span class="op">*</span><span class="id">i</span>, <span class="num">0.7</span>));</pre>
+
+  <h3>8.3 An 8x8 feedback delay network in a dozen lines</h3>
+  <p>
+    A feedback delay network (Jot &amp; Chaigne 1991; Stautner &amp; Puckette 1982)
+    is a bank of $N$ delay lines whose outputs are mixed by an orthogonal
+    $N\times N$ matrix and fed back to the inputs. Choosing a unitary mixing
+    matrix makes the network lossless &mdash; energy is preserved until per-loop
+    attenuation is added. The simplest stable choice is the <em>Householder</em>
+    matrix $U = I - \frac{2}{N}\mathbf{1}\mathbf{1}^T$, which is orthogonal with
+    a single multiply-and-sum per output:
+  </p>
+  <div class="math">$$U\mathbf{y} \;=\; \mathbf{y} - \frac{2}{N}\left(\sum_i y_i\right)\mathbf{1}.$$</div>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="cm">// Prime-number delay lengths avoid flutter echoes</span>
+<span class="id">DL</span> <span class="op">=</span> (<span class="num">601</span><span class="op">,</span> <span class="num">691</span><span class="op">,</span> <span class="num">773</span><span class="op">,</span> <span class="num">853</span><span class="op">,</span> <span class="num">907</span><span class="op">,</span> <span class="num">1049</span><span class="op">,</span> <span class="num">1109</span><span class="op">,</span> <span class="num">1151</span>);
+
+<span class="id">N</span>  <span class="op">=</span> <span class="num">8</span>;
+<span class="id">g</span>  <span class="op">=</span> <span class="num">0.93</span>;                                <span class="cm">// per-delay gain; controls T60</span>
+
+<span class="cm">// 8 parallel delays with per-loop attenuation</span>
+<span class="id">delays</span>   <span class="op">=</span> <span class="id">par</span>(<span class="id">i</span>, <span class="id">N</span>, <span class="op">@</span>(<span class="id">ba.take</span>(<span class="id">i</span><span class="op">+</span><span class="num">1</span>, <span class="id">DL</span>)) <span class="op">:</span> <span class="op">*</span>(<span class="id">g</span>));
+
+<span class="cm">// Householder mixing matrix I - (2/N) 1·1^T</span>
+<span class="id">mix</span>     <span class="op">=</span> (<span class="id">si.bus</span>(<span class="id">N</span>) <span class="op">&lt;:</span> <span class="id">par</span>(<span class="id">i</span>, <span class="id">N</span>, <span class="op">_</span>)<span class="op">,</span> (<span class="id">si.bus</span>(<span class="id">N</span>) <span class="op">:&gt;</span> <span class="op">*</span>(<span class="num">2.0</span><span class="op">/</span><span class="id">N</span>)))
+          <span class="op">:</span> <span class="id">ro.interleave</span>(<span class="id">N</span>, <span class="num">2</span>)
+          <span class="op">:</span> <span class="id">par</span>(<span class="id">i</span>, <span class="id">N</span>, <span class="op">-</span>);
+
+<span class="cm">// Input distributor: mono in → 8 parallel taps</span>
+<span class="id">distrib</span> <span class="op">=</span> <span class="op">_</span> <span class="op">&lt;:</span> <span class="id">si.bus</span>(<span class="id">N</span>);
+
+<span class="cm">// Close the loop with ~ ; sum 8 outputs and scale.</span>
+<span class="id">fdn8</span>    <span class="op">=</span> <span class="id">distrib</span> <span class="op">:</span> (<span class="id">si.bus</span>(<span class="id">N</span>) <span class="op">:&gt;</span> <span class="id">si.bus</span>(<span class="id">N</span>)) <span class="op">:</span> (<span class="id">delays</span> <span class="op">:</span> <span class="id">mix</span>) <span class="op">~</span> <span class="id">si.bus</span>(<span class="id">N</span>)
+          <span class="op">:</span> (<span class="id">si.bus</span>(<span class="id">N</span>) <span class="op">:&gt;</span> <span class="op">*</span>(<span class="num">1.0</span><span class="op">/</span><span class="id">N</span>));
+
+<span class="id">process</span> <span class="op">=</span> <span class="id">fdn8</span>;</pre>
+
+  <h3>Interactive: FDN reverb tail</h3>
+  <div class="viz">
+    <canvas id="fdnViz" height="240" style="height:240px"></canvas>
+    <div class="controls">
+      <label>g <input type="range" id="fdnG" min="0.5" max="0.99" value="0.93" step="0.01"><span id="fdnGVal">0.93</span></label>
+      <label>wet <input type="range" id="fdnW" min="0" max="1" value="0.4" step="0.01"><span id="fdnWVal">0.40</span></label>
+      <button id="fdnImp">&#9654; impulse</button>
+      <button id="fdnNz">&#9654; noise burst</button>
+      <button id="fdnStop">&#9632; stop</button>
+    </div>
+    <div class="viz-caption">Top: time-domain response of a 4-delay miniature FDN (scaled down from 8 for visual clarity). Bottom: log-envelope showing exponential decay governed by g.</div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 9 · PHYSICAL MODELLING                                      -->
+<!-- ============================================================ -->
+<section id="ch9">
+  <h2><span class="num">9</span>Physical Modelling in Faust</h2>
+  <p class="lead">
+    Karplus-Strong (1983) and Julius Smith's digital waveguide formalism (1987)
+    are compact enough to compile in a browser and expressive enough to make
+    convincing plucked-string and bowed-string sounds. Faust's
+    <code class="inl">physmodels.lib</code> contains dozens of these models; here we rebuild
+    the canonical three.
+  </p>
+
+  <h3>9.1 Karplus-Strong, three lines</h3>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="cm">// Excite once, then a delay line with in-line 2-tap lowpass in feedback.</span>
+<span class="id">ks</span>(<span class="id">freq</span>, <span class="id">decay</span>) <span class="op">=</span> <span class="id">noise</span> <span class="op">:</span> <span class="op">+</span> <span class="op">~</span> (<span class="op">@</span>(<span class="id">N</span>) <span class="op">:</span> <span class="id">avg</span> <span class="op">:</span> <span class="op">*</span>(<span class="id">decay</span>))
+  <span class="kw">with</span> {
+    <span class="id">N</span>     <span class="op">=</span> <span class="id">int</span>(<span class="id">ma.SR</span><span class="op">/</span><span class="id">freq</span>) <span class="op">-</span> <span class="num">1</span>;
+    <span class="id">avg</span>   <span class="op">=</span> <span class="op">_</span> <span class="op">&lt;:</span> <span class="op">_</span><span class="op">,</span> <span class="id">mem</span> <span class="op">:&gt;</span> <span class="op">*</span>(<span class="num">0.5</span>);
+    <span class="id">noise</span> <span class="op">=</span> <span class="id">no.noise</span> <span class="op">*</span> (<span class="id">ba.time</span> <span class="op">&lt;</span> <span class="id">N</span>);  <span class="cm">// one-period burst only</span>
+  };
+
+<span class="id">process</span> <span class="op">=</span> <span class="id">ks</span>(<span class="num">220</span>, <span class="num">0.998</span>);</pre>
+  <p>
+    The two-tap average <code class="inl">_ &lt;: _, mem :&gt; *(0.5)</code> is a symmetric FIR
+    lowpass with zero at Nyquist, which is both a simple frequency-dependent
+    loss and a half-sample delay &mdash; the original trick of Karplus &amp; Strong's
+    1983 paper.
+  </p>
+
+  <h3>9.2 Bowed-string core loop</h3>
+  <p>
+    A digital waveguide consists of two bidirectional delay lines (the two
+    travelling waves on an ideal string) plus junction boxes at each end. Julius
+    Smith's bowed-string model (<em>PASP</em>, Ch. 9) adds a friction nonlinearity
+    at the bow contact point:
+  </p>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="cm">// 10-line bowed string, heavily simplified from pm.bow in physmodels.lib</span>
+<span class="id">bow</span>(<span class="id">force</span>, <span class="id">vel</span>) <span class="op">=</span> <span class="id">deltaV</span> <span class="op">:</span> <span class="id">frictionCurve</span>(<span class="id">force</span>) <span class="op">:</span> <span class="op">*</span>(<span class="id">force</span>)
+  <span class="kw">with</span> {
+    <span class="id">deltaV</span>         <span class="op">=</span> <span class="id">vel</span> <span class="op">-</span> <span class="op">_</span>;               <span class="cm">// string velocity subtracted later</span>
+    <span class="id">frictionCurve</span>(<span class="id">f</span>) <span class="op">=</span> <span class="op">*</span>(<span class="num">5.0</span>) <span class="op">:</span> <span class="op">+</span>(<span class="num">0.75</span>) <span class="op">:</span> <span class="id">pow</span>(<span class="num">-</span><span class="num">4.0</span>);  <span class="cm">// stick-slip μ(Δv)</span>
+  };
+
+<span class="id">string</span>(<span class="id">f</span>) <span class="op">=</span> <span class="op">+</span> <span class="op">~</span> (<span class="id">de.fdelay</span>(<span class="num">4096</span>, <span class="id">ma.SR</span><span class="op">/</span><span class="id">f</span> <span class="op">-</span> <span class="num">1</span>) <span class="op">:</span> <span class="op">*</span>(<span class="op">-</span><span class="num">0.995</span>) <span class="op">:</span> <span class="id">fi.lowpass</span>(<span class="num">1</span>, <span class="num">4000</span>));
+
+<span class="id">process</span>(<span class="id">force</span>, <span class="id">vel</span>, <span class="id">f</span>) <span class="op">=</span> <span class="id">bow</span>(<span class="id">force</span>, <span class="id">vel</span>) <span class="op">:</span> <span class="id">string</span>(<span class="id">f</span>);</pre>
+
+  <h3>Interactive: Karplus-Strong pluck</h3>
+  <div class="viz">
+    <canvas id="ksViz" height="240" style="height:240px"></canvas>
+    <div class="controls">
+      <label>f <input type="range" id="ksF" min="80" max="880" value="220" step="1"><span id="ksFVal">220 Hz</span></label>
+      <label>decay <input type="range" id="ksD" min="0.95" max="0.9999" value="0.998" step="0.0005"><span id="ksDVal">0.998</span></label>
+      <button id="ksPluck">&#9654; pluck</button>
+      <button id="ksStop">&#9632; stop</button>
+    </div>
+    <div class="viz-caption">Top: first 2048 samples of the pluck. Bottom: log-magnitude envelope on a dB scale — the straight-line decay is the characteristic audible signature of KS.</div>
+  </div>
+
+  <p>
+    For the full collection &mdash; bowed violin, clarinet reed, marimba bar, vocal
+    tract &mdash; see the sibling
+    <a href="https://github.com/BrendanJamesLynskey/Companion_JOS_Physical_Audio_Signal_Processing" target="_blank">Companion to
+    <em>Physical Audio Signal Processing</em></a> and Faust's own
+    <code class="inl">physmodels.lib</code>.
+  </p>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 10 · TOOLCHAIN                                              -->
+<!-- ============================================================ -->
+<section id="ch10">
+  <h2><span class="num">10</span>The <code class="inl">faust2&hellip;</code> Toolchain</h2>
+  <p class="lead">
+    Faust is a compiler front-end. It produces a language-agnostic internal
+    representation, then hands it to a backend which emits C++, Rust, LLVM IR,
+    WebAssembly, JavaScript, Julia, JSFX, Cmajor or CUDA. The <code class="inl">faust2&hellip;</code>
+    shell-script family wraps that compiler with platform-specific glue so one
+    source file can become a standalone GUI app, a VST plug-in, a JUCE project,
+    a Pure Data external, or a web-audio node.
+  </p>
+
+  <h3>The useful subset of the <code class="inl">faust2&hellip;</code> scripts</h3>
+  <table class="simple">
+    <thead><tr><th>Script</th><th>What it produces</th><th>Typical use</th></tr></thead>
+    <tbody>
+      <tr><td><code class="inl">faust2webaudio</code></td><td>an ES-module WebAudio node (WASM + glue JS)</td><td>deploy a plug-in to a web page</td></tr>
+      <tr><td><code class="inl">faust2jaqt</code></td><td>a standalone Qt app with JACK I/O</td><td>prototype on Linux</td></tr>
+      <tr><td><code class="inl">faust2vst</code></td><td>a VST2 or VST3 plug-in binary</td><td>run inside a DAW</td></tr>
+      <tr><td><code class="inl">faust2juce</code></td><td>a full JUCE project directory</td><td>ship a cross-platform plug-in</td></tr>
+      <tr><td><code class="inl">faust2pd</code></td><td>a Pure Data external (.pd_linux, .dll, .pd_darwin)</td><td>embed in a Pd patch</td></tr>
+      <tr><td><code class="inl">faust2android</code></td><td>an .apk with a generated Android UI</td><td>run on a phone</td></tr>
+      <tr><td><code class="inl">faust2ios</code></td><td>an Xcode project for iOS</td><td>run on iPad / iPhone</td></tr>
+      <tr><td><code class="inl">faust2sndfile</code></td><td>a command-line .wav &#8594; .wav offline renderer</td><td>batch-process audio</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The Faust IDE</h3>
+  <p>
+    Since 2018 the entire compiler has run in the browser via
+    <a href="https://faustide.grame.fr" target="_blank">faustide.grame.fr</a>. You paste
+    a <code class="inl">.dsp</code> file into the left pane; the IDE compiles to WASM, spawns
+    a Web Audio node, draws the block diagram, and gives you sliders that are
+    live-linked to the <code class="inl">hslider</code> declarations in the source. Every listing
+    in this guide runs there unmodified.
+  </p>
+
+  <h3>The standard libraries</h3>
+  <p>
+    Faust ships with a collection of <code class="inl">.lib</code> files under
+    <code class="inl">libraries/</code>. They are themselves Faust programs &mdash; open
+    <code class="inl">filters.lib</code> and you can read exactly how <code class="inl">fi.resonlp</code> is
+    implemented. Every listing below uses the prefix namespace style: import
+    <code class="inl">stdfaust.lib</code> once and refer to definitions as <code class="inl">os.osc</code>,
+    <code class="inl">fi.lowpass</code>, <code class="inl">de.fdelay</code>, etc.
+  </p>
+  <table class="simple">
+    <thead><tr><th>Library</th><th>Prefix</th><th>Highlights</th></tr></thead>
+    <tbody>
+      <tr><td><code class="inl">maths.lib</code></td><td><code class="inl">ma.</code></td><td><code class="inl">SR</code>, <code class="inl">PI</code>, <code class="inl">frac</code>, <code class="inl">copysign</code></td></tr>
+      <tr><td><code class="inl">basics.lib</code></td><td><code class="inl">ba.</code></td><td><code class="inl">time</code>, <code class="inl">take</code>, <code class="inl">countdown</code>, <code class="inl">sAndH</code></td></tr>
+      <tr><td><code class="inl">signals.lib</code></td><td><code class="inl">si.</code></td><td><code class="inl">bus</code>, <code class="inl">smoo</code>, <code class="inl">block</code>, <code class="inl">polySmooth</code></td></tr>
+      <tr><td><code class="inl">oscillators.lib</code></td><td><code class="inl">os.</code></td><td><code class="inl">phasor</code>, <code class="inl">osc</code>, <code class="inl">sawtooth</code>, <code class="inl">square</code>, <code class="inl">triangle</code>, polyBLEP variants</td></tr>
+      <tr><td><code class="inl">filters.lib</code></td><td><code class="inl">fi.</code></td><td><code class="inl">lowpass</code>, <code class="inl">highpass</code>, <code class="inl">resonlp</code>, <code class="inl">tf2</code>, <code class="inl">iir</code>, <code class="inl">svf</code>, <code class="inl">zita_shelf</code></td></tr>
+      <tr><td><code class="inl">delays.lib</code></td><td><code class="inl">de.</code></td><td><code class="inl">delay</code>, <code class="inl">fdelay</code>, <code class="inl">sdelay</code>, Lagrange, Thiran</td></tr>
+      <tr><td><code class="inl">reverbs.lib</code></td><td><code class="inl">re.</code></td><td><code class="inl">freeverb</code>, <code class="inl">zita_rev1</code>, <code class="inl">jpverb</code>, <code class="inl">fdnRev</code></td></tr>
+      <tr><td><code class="inl">compressors.lib</code></td><td><code class="inl">co.</code></td><td><code class="inl">compressor_mono</code>, <code class="inl">limiter_1176</code>, <code class="inl">peak_expander</code></td></tr>
+      <tr><td><code class="inl">envelopes.lib</code></td><td><code class="inl">en.</code></td><td><code class="inl">adsr</code>, <code class="inl">asr</code>, <code class="inl">ar</code>, <code class="inl">amFollower</code></td></tr>
+      <tr><td><code class="inl">noises.lib</code></td><td><code class="inl">no.</code></td><td><code class="inl">noise</code>, <code class="inl">pink_noise</code>, <code class="inl">multirandom</code></td></tr>
+      <tr><td><code class="inl">physmodels.lib</code></td><td><code class="inl">pm.</code></td><td><code class="inl">brassModel</code>, <code class="inl">clarinetModel</code>, <code class="inl">marimbaBarModel</code>, <code class="inl">bowedString</code></td></tr>
+      <tr><td><code class="inl">analyzers.lib</code></td><td><code class="inl">an.</code></td><td><code class="inl">rms_envelope</code>, <code class="inl">amp_follower</code>, <code class="inl">pitchTracker</code></td></tr>
+      <tr><td><code class="inl">routes.lib</code></td><td><code class="inl">ro.</code></td><td><code class="inl">interleave</code>, <code class="inl">cross</code>, <code class="inl">hadamard</code>, <code class="inl">butterfly</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>A concrete command-line session</h3>
+  <pre class="faust"><span class="cm">$ cat lp1.dsp</span>
+<span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+<span class="id">fc</span>      <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"fc"</span>, <span class="num">1000</span>, <span class="num">20</span>, <span class="num">20000</span>, <span class="num">1</span>) <span class="op">:</span> <span class="id">si.smoo</span>;
+<span class="id">process</span> <span class="op">=</span> <span class="id">fi.lowpass</span>(<span class="num">1</span>, <span class="id">fc</span>);
+
+<span class="cm">$ faust -svg lp1.dsp -o lp1.cpp              # C++ + SVG block diagram
+$ faust2jaqt -osc lp1.dsp                    # standalone Qt app, OSC-controllable
+$ faust2webaudio -poly 8 lp1.dsp             # 8-voice WASM WebAudio node
+$ faust2vst -voices 16 lp1.dsp               # 16-voice polyphonic VST</span></pre>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 11 · CASE STUDIES                                           -->
+<!-- ============================================================ -->
+<section id="ch11">
+  <h2><span class="num">11</span>Case Studies</h2>
+  <p class="lead">
+    Three complete Faust programs, each with a JavaScript audio approximation so
+    you can hear the effect inline without compiling anything.
+  </p>
+
+  <h3>11.1 A channel strip &mdash; gain, three-band EQ, compressor</h3>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="cm">// --- Controls ---</span>
+<span class="id">inGain</span>  <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"[0]Input gain [unit:dB]"</span>, <span class="num">0</span>, <span class="op">-</span><span class="num">24</span>, <span class="num">24</span>, <span class="num">0.1</span>) <span class="op">:</span> <span class="id">ba.db2linear</span> <span class="op">:</span> <span class="id">si.smoo</span>;
+<span class="id">lowG</span>    <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"[1]Low   [unit:dB]"</span>, <span class="num">0</span>, <span class="op">-</span><span class="num">18</span>, <span class="num">18</span>, <span class="num">0.1</span>) <span class="op">:</span> <span class="id">si.smoo</span>;
+<span class="id">midG</span>    <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"[2]Mid   [unit:dB]"</span>, <span class="num">0</span>, <span class="op">-</span><span class="num">18</span>, <span class="num">18</span>, <span class="num">0.1</span>) <span class="op">:</span> <span class="id">si.smoo</span>;
+<span class="id">highG</span>   <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"[3]High  [unit:dB]"</span>, <span class="num">0</span>, <span class="op">-</span><span class="num">18</span>, <span class="num">18</span>, <span class="num">0.1</span>) <span class="op">:</span> <span class="id">si.smoo</span>;
+<span class="id">thresh</span>  <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"[4]Thresh[unit:dB]"</span>, <span class="op">-</span><span class="num">18</span>, <span class="op">-</span><span class="num">60</span>, <span class="num">0</span>, <span class="num">0.5</span>);
+<span class="id">ratio</span>   <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"[5]Ratio"</span>, <span class="num">4</span>, <span class="num">1</span>, <span class="num">20</span>, <span class="num">0.1</span>);
+<span class="id">att</span>     <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"[6]Attack [unit:ms]"</span>, <span class="num">5</span>, <span class="num">0.1</span>, <span class="num">100</span>, <span class="num">0.1</span>) <span class="op">:</span> <span class="op">*</span>(<span class="num">0.001</span>);
+<span class="id">rel</span>     <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"[7]Release[unit:ms]"</span>, <span class="num">80</span>, <span class="num">1</span>, <span class="num">500</span>, <span class="num">1</span>) <span class="op">:</span> <span class="op">*</span>(<span class="num">0.001</span>);
+
+<span class="cm">// --- Three-band EQ via RBJ shelves + mid peak ---</span>
+<span class="id">eq</span> <span class="op">=</span> <span class="id">fi.lowshelf</span>(<span class="num">2</span>, <span class="id">lowG</span>,  <span class="num">250</span>)
+   <span class="op">:</span> <span class="id">fi.peak_eq</span>(<span class="id">midG</span>, <span class="num">1200</span>, <span class="num">1.0</span>)
+   <span class="op">:</span> <span class="id">fi.highshelf</span>(<span class="num">2</span>, <span class="id">highG</span>, <span class="num">4000</span>);
+
+<span class="cm">// --- Feed-forward compressor with soft-knee (co.compressor_mono) ---</span>
+<span class="id">comp</span> <span class="op">=</span> <span class="id">co.compressor_mono</span>(<span class="id">ratio</span>, <span class="id">thresh</span>, <span class="id">att</span>, <span class="id">rel</span>);
+
+<span class="id">process</span> <span class="op">=</span> <span class="op">*</span>(<span class="id">inGain</span>) <span class="op">:</span> <span class="id">eq</span> <span class="op">:</span> <span class="id">comp</span>;</pre>
+  <div class="viz">
+    <canvas id="csViz" height="220" style="height:220px"></canvas>
+    <div class="controls">
+      <label>Low dB <input type="range" id="csLow" min="-12" max="12" value="3" step="0.5"><span id="csLowVal">+3</span></label>
+      <label>Mid dB <input type="range" id="csMid" min="-12" max="12" value="0" step="0.5"><span id="csMidVal">0</span></label>
+      <label>High dB <input type="range" id="csHigh" min="-12" max="12" value="4" step="0.5"><span id="csHighVal">+4</span></label>
+      <label>Ratio <input type="range" id="csR" min="1" max="20" value="4" step="0.1"><span id="csRVal">4.0</span></label>
+      <label>Thresh dB <input type="range" id="csT" min="-40" max="0" value="-18" step="0.5"><span id="csTVal">-18</span></label>
+      <button id="csPlay">&#9654; drum loop</button>
+      <button id="csStop">&#9632; stop</button>
+    </div>
+    <div class="viz-caption">Left: compressor static curve (input dB vs output dB) with soft-knee transition at the threshold. Right: three-band EQ magnitude response computed live from the slider values.</div>
+  </div>
+
+  <h3>11.2 A complete FreeVerb in Faust</h3>
+  <p>
+    FreeVerb (Jezar 2000) is a Schroeder-style reverb: eight lowpass-feedback
+    comb filters in parallel driving four Schroeder allpasses in series. It sits
+    in <code class="inl">reverbs.lib</code> as <code class="inl">re.mono_freeverb</code>:
+  </p>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="id">fb1</span>      <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"Room size"</span>, <span class="num">0.5</span>, <span class="num">0</span>, <span class="num">1</span>, <span class="num">0.01</span>);
+<span class="id">damp</span>     <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"Damping"</span>,  <span class="num">0.5</span>, <span class="num">0</span>, <span class="num">1</span>, <span class="num">0.01</span>);
+<span class="id">spread</span>   <span class="op">=</span> <span class="num">0</span>;
+
+<span class="id">process</span>  <span class="op">=</span> <span class="id">re.mono_freeverb</span>(<span class="id">fb1</span>, <span class="id">damp</span>, <span class="num">0.5</span>, <span class="id">spread</span>);</pre>
+
+  <h3>11.3 A nonlinear high-shelf &mdash; tube-style brightness</h3>
+  <p>
+    Classic tube preamps brighten the signal more at high input levels. We
+    emulate this by a soft-clipper after a high-shelf, with the shelf gain
+    modulated by the envelope follower.
+  </p>
+  <pre class="faust"><span class="kw">import</span>(<span class="str">"stdfaust.lib"</span>);
+
+<span class="id">drive</span>    <span class="op">=</span> <span class="id">hslider</span>(<span class="str">"Drive [unit:dB]"</span>, <span class="num">6</span>, <span class="num">0</span>, <span class="num">24</span>, <span class="num">0.1</span>) <span class="op">:</span> <span class="id">ba.db2linear</span> <span class="op">:</span> <span class="id">si.smoo</span>;
+
+<span class="id">soft</span>(<span class="id">x</span>)  <span class="op">=</span> <span class="id">x</span> <span class="op">/</span> (<span class="num">1.0</span> <span class="op">+</span> <span class="id">abs</span>(<span class="id">x</span>));
+
+<span class="cm">// env-modulated high-shelf: up to +8 dB at full drive</span>
+<span class="id">envShelf</span> <span class="op">=</span> <span class="op">_</span> <span class="op">&lt;:</span> <span class="id">an.amp_follower</span>(<span class="num">0.01</span>) <span class="op">:</span> <span class="op">*</span>(<span class="num">8.0</span>) <span class="op">,</span> <span class="op">_</span> <span class="op">:</span> <span class="id">fi.highshelf</span>(<span class="num">2</span>, <span class="op">_</span>, <span class="num">3500</span>);
+
+<span class="id">process</span>  <span class="op">=</span> <span class="op">*</span>(<span class="id">drive</span>) <span class="op">:</span> <span class="id">envShelf</span> <span class="op">:</span> <span class="id">soft</span>;</pre>
+
+  <div class="note">
+    The <code class="inl">soft</code> function above is Schlichting's $x/(1+|x|)$ soft clipper &mdash;
+    odd-order only, so perfectly symmetric. Replace by $\tanh$ for a slightly
+    warmer curve or $x - x^3/3$ for a polynomial one that is cheap to
+    differentiate (useful for neural-Faust work in Ch 12).
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CH 12 · LEGACY                                                 -->
+<!-- ============================================================ -->
+<section id="ch12">
+  <h2><span class="num">12</span>Legacy and Continuing Impact</h2>
+  <p class="lead">
+    Twenty-plus years after Orlarey, Fober and Letz's first ICMC paper, Faust
+    has become the <em>lingua franca</em> of research-grade audio DSP. Its role in
+    the modern ecosystem is threefold: the browser-audio bridge, the reference
+    plug-in generator, and the teaching language of choice at Stanford, IRCAM,
+    KAIST and a dozen other labs.
+  </p>
+
+  <h3>Real-time WASM audio</h3>
+  <p>
+    The earliest demonstration that Faust could target the browser was a 2015
+    Grame paper by Letz, Denoual and Orlarey; today
+    <code class="inl">faust2webaudio</code> produces a drop-in ES-module Audio Worklet that
+    runs inside the browser's real-time audio thread. Most major interactive
+    DSP demonstrations on the modern web &mdash; including <em>faust-playground</em>,
+    <em>mephisto.js</em>, and several of the Cycling '74 RNBO examples &mdash; are
+    built on this pipeline.
+  </p>
+
+  <h3>Plug-in generation</h3>
+  <p>
+    Commercial plug-in houses (e.g. Kadenze, Kilohearts, several smaller
+    companies) use <code class="inl">faust2juce</code> as a prototyping backend: a DSP engineer
+    writes the algorithm in Faust, generates a JUCE project, then iterates on
+    the GUI and host integration in C++. The Faust source becomes the
+    canonical specification of the algorithm.
+  </p>
+
+  <h3>Teaching</h3>
+  <p>
+    Julius Smith's <em>Audio Signal Processing in Faust</em> is the formal
+    companion textbook to Stanford's Music 220 and 320C. Romain Michon's
+    Master's-level course at CCRMA is entirely Faust-based; Grame itself runs
+    annual summer schools. The low syntactic overhead of Faust means an entire
+    biquad appears on one slide, which is an educational property no other DSP
+    language shares.
+  </p>
+
+  <h3>Differentiable audio-DSP</h3>
+  <p>
+    Because every Faust program is a single expression with no mutable state,
+    automatic differentiation is comparatively straightforward. Recent work
+    (Chowdhury &amp; Clarke 2022; Hayes et al. 2023) compiles Faust programs to
+    PyTorch or JAX back-ends for gradient-based optimisation &mdash; so you can
+    fit the parameters of a hand-designed Faust reverb or compressor to audio
+    data in the same way you train a neural network. The
+    <a href="https://magenta.tensorflow.org/ddsp" target="_blank">DDSP</a> line of
+    research (Engel et al. 2020) took this idea to a full generative model;
+    several follow-ups have re-expressed their backbones in Faust to recover
+    interpretability.
+  </p>
+
+  <h3>Where to look next</h3>
+  <ul style="padding-left:1.5em;color:var(--fg-dim);font-size:.95rem;margin-bottom:1.5em">
+    <li style="margin-bottom:.4em"><a href="https://ccrma.stanford.edu/~jos/aspf/" target="_blank">Julius Smith &mdash; <em>Audio Signal Processing in Faust</em></a> (the source text).</li>
+    <li style="margin-bottom:.4em"><a href="https://faust.grame.fr/doc/manual/" target="_blank">The Faust Manual</a> (definitive reference).</li>
+    <li style="margin-bottom:.4em"><a href="https://faustide.grame.fr" target="_blank">The Faust IDE</a> (run every listing in this guide).</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/Companion_JOS_Mathematics_of_the_DFT" target="_blank">Companion to <em>Mathematics of the DFT</em></a>.</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/Companion_JOS_Introduction_to_Digital_Filters" target="_blank">Companion to <em>Introduction to Digital Filters</em></a>.</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/Companion_JOS_Physical_Audio_Signal_Processing" target="_blank">Companion to <em>Physical Audio Signal Processing</em></a>.</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/Companion_JOS_Spectral_Audio_Signal_Processing" target="_blank">Companion to <em>Spectral Audio Signal Processing</em></a>.</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/DDSP_Differentiable_DSP" target="_blank">DDSP &mdash; Differentiable DSP</a>.</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/Synth_Modular" target="_blank">Synth &mdash; Modular</a>.</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/Synth_Physical_Modelling" target="_blank">Synth &mdash; Physical Modelling</a>.</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/Vocoder" target="_blank">Vocoder</a>.</li>
+    <li style="margin-bottom:.4em"><a href="https://github.com/BrendanJamesLynskey/Room_Acoustics_Reverb" target="_blank">Room Acoustics &amp; Reverb</a>.</li>
+    <li><a href="https://github.com/BrendanJamesLynskey/MinimumMaximumPhaseFilters" target="_blank">Minimum / Maximum-Phase Filters</a>.</li>
+  </ul>
+
+  <div class="references">
+    <h3>Key References</h3>
+    <ol>
+      <li>Orlarey, Y., Fober, D. &amp; Letz, S. (2002). <em>An Algebra for Block Diagram Languages.</em> Proc. ICMC 2002, Gothenburg, 542&ndash;547.</li>
+      <li>Orlarey, Y., Fober, D. &amp; Letz, S. (2004). <em>Syntactical and Semantical Aspects of Faust.</em> Soft Computing 8(9), 623&ndash;632.</li>
+      <li>Smith, J. O. (2020). <em>Audio Signal Processing in Faust.</em> Online book, Stanford CCRMA. <a href="https://ccrma.stanford.edu/~jos/aspf/" target="_blank">ccrma.stanford.edu/~jos/aspf</a>.</li>
+      <li>Smith, J. O. (2007). <em>Introduction to Digital Filters with Audio Applications.</em> W3K Publishing.</li>
+      <li>Smith, J. O. (2010). <em>Physical Audio Signal Processing.</em> W3K Publishing.</li>
+      <li>Smith, J. O. (2011). <em>Spectral Audio Signal Processing.</em> W3K Publishing.</li>
+      <li>Mathews, M. V. (1969). <em>The Technology of Computer Music.</em> MIT Press.</li>
+      <li>Vercoe, B. (1986). <em>Csound: A Manual for the Audio Processing System.</em> MIT Media Lab.</li>
+      <li>Puckette, M. (1988). <em>The Patcher.</em> Proc. ICMC 1988.</li>
+      <li>Puckette, M. (1996). <em>Pure Data.</em> Proc. ICMC 1996.</li>
+      <li>McCartney, J. (1996). <em>SuperCollider: A New Real Time Synthesis Language.</em> Proc. ICMC 1996.</li>
+      <li>Wang, G. &amp; Cook, P. R. (2003). <em>ChucK: A Concurrent, On-the-fly Audio Programming Language.</em> Proc. ICMC 2003.</li>
+      <li>Karplus, K. &amp; Strong, A. (1983). <em>Digital Synthesis of Plucked-String and Drum Timbres.</em> Computer Music Journal 7(2), 43&ndash;55.</li>
+      <li>Smith, J. O. (1992). <em>Physical Modeling Using Digital Waveguides.</em> Computer Music Journal 16(4), 74&ndash;91.</li>
+      <li>Jot, J.-M. &amp; Chaigne, A. (1991). <em>Digital Delay Networks for Designing Artificial Reverberators.</em> Proc. 90th AES Convention.</li>
+      <li>Stautner, J. &amp; Puckette, M. (1982). <em>Designing Multi-Channel Reverberators.</em> Computer Music Journal 6(1), 52&ndash;65.</li>
+      <li>Schroeder, M. R. (1962). <em>Natural Sounding Artificial Reverberation.</em> J. Audio Eng. Soc. 10(3), 219&ndash;223.</li>
+      <li>Välimäki, V. &amp; Huovilainen, A. (2007). <em>Antialiasing Oscillators in Subtractive Synthesis.</em> IEEE Signal Processing Magazine 24(2), 116&ndash;125.</li>
+      <li>Bristow-Johnson, R. (1994). <em>Audio EQ Cookbook.</em> Matrix Engineering.</li>
+      <li>Jezar at Dreampoint (2000). <em>FreeVerb: Schroeder-style reverb in public domain.</em></li>
+      <li>Boll, S. F. (1979). <em>Suppression of Acoustic Noise in Speech Using Spectral Subtraction.</em> IEEE Trans. ASSP 27(2), 113&ndash;120.</li>
+      <li>Michon, R., Orlarey, Y., Letz, S. &amp; Fober, D. (2020). <em>Real Time Audio Digital Signal Processing with Faust and the Teensy.</em> Proc. SMC 2020.</li>
+      <li>Letz, S., Denoual, S. &amp; Orlarey, Y. (2015). <em>Faust Audio DSP Language in the Web.</em> Proc. Linux Audio Conference 2015.</li>
+      <li>Engel, J. et al. (2020). <em>DDSP: Differentiable Digital Signal Processing.</em> ICLR 2020.</li>
+      <li>Hayes, B., Saitis, C. &amp; Fazekas, G. (2023). <em>Sinusoidal Frequency Estimation by Gradient Descent.</em> ICASSP 2023.</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <p>
+    An interactive companion by
+    <a href="https://github.com/BrendanJamesLynskey/DSP_and_Music" target="_blank">BrendanJamesLynskey</a>.
+    <br>Based on Julius O. Smith III's online book <a href="https://ccrma.stanford.edu/~jos/aspf/" target="_blank"><em>Audio Signal Processing in Faust</em></a>.
+    <br>Zero dependencies &mdash; vanilla HTML, Canvas &amp; Web Audio API.
+    <br>MIT License.
+  </p>
+</footer>
+
+<script>
+(function(){
+"use strict";
+const DPR = window.devicePixelRatio || 1;
+function setupCanvas(c,w,h){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR);c.style.height=h+'px';const g=c.getContext('2d');g.scale(DPR,DPR);return g;}
+function fitWidth(c){const r=c.parentElement.getBoundingClientRect();return Math.max(320,Math.floor(r.width));}
+window.__DSP = {DPR, setupCanvas, fitWidth};
+
+// ── Hero animation: block-diagram boxes + wires self-assembling into `+ ~ _` recurrent filter ──
+(function heroAnim(){
+  const canvas = document.getElementById('heroCanvas');
+  if(!canvas) return;
+  const host = canvas.parentElement;
+  function resize(){
+    const w = host.clientWidth, h = host.clientHeight;
+    canvas.width = Math.round(w*DPR); canvas.height = Math.round(h*DPR);
+    canvas.style.width = w+'px'; canvas.style.height = h+'px';
+    const g = canvas.getContext('2d'); g.setTransform(DPR,0,0,DPR,0,0); return {g,w,h};
+  }
+  let {g,w,h} = resize();
+  window.addEventListener('resize', ()=>{({g,w,h}=resize());});
+
+  // Scene: a recurrent filter    x → (+) → [_] → y
+  //                                 ↑ ←─── [*a] ←──┘
+  // Items appear in stages: wires fade in, boxes draw, labels type.
+  const scene = {t0: performance.now()};
+
+  function layout(){
+    const cx = w/2, cy = h/2 + 30;
+    const bw = 70, bh = 40;
+    const dx = 130;
+    return {
+      src:   {x: cx - 2.2*dx, y: cy, r: 8, label: 'x[n]'},
+      plus:  {x: cx - dx,     y: cy, w: bw, h: bh, label: '+'},
+      line:  {x: cx,          y: cy, w: bw, h: bh, label: '_'},  // delayless wire through
+      mul:   {x: cx - dx,     y: cy + 90, w: bw, h: bh, label: '* a'},
+      dst:   {x: cx + 1.3*dx, y: cy, r: 8, label: 'y[n]'},
+    };
+  }
+
+  function drawBox(ctx, b, col, alpha){
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#0a0b0f';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(b.x - b.w/2, b.y - b.h/2, b.w, b.h);
+    ctx.strokeRect(b.x - b.w/2, b.y - b.h/2, b.w, b.h);
+    ctx.fillStyle = col;
+    ctx.font = '300 16px "Lucida Console", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(b.label, b.x, b.y);
+    ctx.globalAlpha = 1;
+  }
+  function drawNode(ctx, n, col, alpha){
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#d4d6e0';
+    ctx.font = '300 13px "Lucida Console", monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(n.label, n.x, n.y - 22);
+    ctx.globalAlpha = 1;
+  }
+  function drawArrow(ctx, ax, ay, bx, by, col, progress){
+    const dx = bx-ax, dy = by-ay; const L = Math.hypot(dx,dy);
+    const tx = ax + dx*progress, ty = ay + dy*progress;
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = col; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(tx,ty); ctx.stroke();
+    if(progress >= 0.98){
+      const a = Math.atan2(dy,dx);
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx - 8*Math.cos(a-0.35), by - 8*Math.sin(a-0.35));
+      ctx.lineTo(bx - 8*Math.cos(a+0.35), by - 8*Math.sin(a+0.35));
+      ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawPath(ctx, pts, col, progress){
+    ctx.globalAlpha = 0.85; ctx.strokeStyle = col; ctx.lineWidth = 1.3;
+    let totalL = 0; const segs = [];
+    for(let i=1;i<pts.length;i++){const L=Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y); segs.push(L); totalL += L;}
+    let target = totalL * progress;
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    for(let i=1;i<pts.length && target>0; i++){
+      const L = segs[i-1];
+      if(target >= L){ ctx.lineTo(pts[i].x, pts[i].y); target -= L; }
+      else { const f = target/L; ctx.lineTo(pts[i-1].x + (pts[i].x-pts[i-1].x)*f, pts[i-1].y + (pts[i].y-pts[i-1].y)*f); target = 0; }
+    }
+    ctx.stroke();
+    if(progress >= 0.99){
+      const a = Math.atan2(pts[pts.length-1].y - pts[pts.length-2].y, pts[pts.length-1].x - pts[pts.length-2].x);
+      const bx = pts[pts.length-1].x, by = pts[pts.length-1].y;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx - 8*Math.cos(a-0.35), by - 8*Math.sin(a-0.35));
+      ctx.lineTo(bx - 8*Math.cos(a+0.35), by - 8*Math.sin(a+0.35));
+      ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function easeOut(t){return 1 - Math.pow(1-t, 3);}
+
+  function frame(){
+    g.clearRect(0,0,w,h);
+    const L = layout();
+    const t = (performance.now() - scene.t0)/1000;
+    // Stage timings:
+    const S1 = 0.8, S2 = 1.6, S3 = 2.4, S4 = 3.2, S5 = 4.0, S6 = 4.8, S7 = 5.6, TLOOP = 8.5;
+    const tc = t % TLOOP;
+    // subtle grid
+    g.globalAlpha = 0.07;
+    g.strokeStyle = '#8a8d9a'; g.lineWidth = 0.5;
+    for(let x = (w/2)%40; x < w; x += 40){g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke();}
+    for(let y = (h/2)%40; y < h; y += 40){g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke();}
+    g.globalAlpha = 1;
+
+    // 1: nodes x, y fade in
+    let a1 = Math.max(0, Math.min(1, tc/S1));
+    drawNode(g, L.src, '#e8a44a', a1);
+    drawNode(g, L.dst, '#e8a44a', Math.max(0, Math.min(1, (tc-S1*.6)/S1)));
+    // 2: + box
+    let a2 = tc > S1 ? easeOut(Math.min(1,(tc-S1)/0.6)) : 0;
+    if(a2>0) drawBox(g, L.plus, '#4a9de8', a2);
+    // 3: wire x → +
+    let a3 = tc > S2 ? Math.min(1,(tc-S2)/0.5) : 0;
+    if(a3>0) drawArrow(g, L.src.x+L.src.r, L.src.y, L.plus.x-L.plus.w/2, L.plus.y, '#5ce89a', easeOut(a3));
+    // 4: _ box (sample memory / output tap)
+    let a4 = tc > S3 ? easeOut(Math.min(1,(tc-S3)/0.6)) : 0;
+    if(a4>0) drawBox(g, L.line, '#4a9de8', a4);
+    // 5: wire + → _
+    let a5 = tc > S4 ? Math.min(1,(tc-S4)/0.5) : 0;
+    if(a5>0) drawArrow(g, L.plus.x+L.plus.w/2, L.plus.y, L.line.x-L.line.w/2, L.line.y, '#5ce89a', easeOut(a5));
+    // 6: _ → y
+    let a6 = tc > S5 ? Math.min(1,(tc-S5)/0.5) : 0;
+    if(a6>0) drawArrow(g, L.line.x+L.line.w/2, L.line.y, L.dst.x-L.dst.r, L.dst.y, '#5ce89a', easeOut(a6));
+    // 7: *a box
+    let a7 = tc > S5 ? easeOut(Math.min(1,(tc-S5)/0.6)) : 0;
+    if(a7>0) drawBox(g, L.mul, '#b06ae8', a7);
+    // 8: feedback loop: out-tap → down → *a → up → +
+    let a8 = tc > S6 ? Math.min(1,(tc-S6)/0.9) : 0;
+    if(a8>0){
+      const tap = {x: L.line.x+L.line.w/2+20, y: L.line.y};
+      const pts = [
+        {x: tap.x, y: tap.y},
+        {x: tap.x, y: L.mul.y},
+        {x: L.mul.x+L.mul.w/2, y: L.mul.y},
+      ];
+      drawPath(g, pts, '#e85a7a', easeOut(a8));
+      // tap dot
+      g.globalAlpha = a8; g.fillStyle = '#e85a7a'; g.beginPath(); g.arc(tap.x, tap.y, 3, 0, Math.PI*2); g.fill(); g.globalAlpha = 1;
+      // *a back up to +
+      let a8b = tc > S7 ? Math.min(1,(tc-S7)/0.8) : 0;
+      if(a8b>0){
+        const pts2 = [
+          {x: L.mul.x-L.mul.w/2, y: L.mul.y},
+          {x: L.plus.x, y: L.mul.y},
+          {x: L.plus.x, y: L.plus.y+L.plus.h/2},
+        ];
+        drawPath(g, pts2, '#e85a7a', easeOut(a8b));
+      }
+    }
+    // Faust expression typewriter
+    const code = 'process = + ~ *(0.99) : _;';
+    let show = '';
+    const codeT = tc - 1.2;
+    if(codeT>0){ const n = Math.min(code.length, Math.floor(codeT*12)); show = code.slice(0,n); }
+    g.globalAlpha = 0.75;
+    g.fillStyle = '#e8a44a';
+    g.font = '300 18px "Lucida Console", monospace';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(show, w/2, h - 50);
+    g.globalAlpha = 1;
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+})();
+</script>
+
+<!-- ============================================================ -->
+<!-- DEMO SCRIPTS                                                   -->
+<!-- ============================================================ -->
+<script>
+(function(){
+"use strict";
+const {DPR, setupCanvas, fitWidth} = window.__DSP;
+
+// ── Radix-2 FFT (in-place) ─────────────────────────────────────
+function fft(re, im, inv){
+  const n = re.length;
+  for(let i=1,j=0;i<n;i++){
+    let b = n>>1;
+    for(;j&b;b>>=1) j^=b; j^=b;
+    if(i<j){let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t;}
+  }
+  for(let len=2; len<=n; len<<=1){
+    const ang = (inv?2:-2)*Math.PI/len;
+    const wR = Math.cos(ang), wI = Math.sin(ang);
+    for(let i=0;i<n;i+=len){
+      let cR=1,cI=0;
+      for(let k=0;k<len/2;k++){
+        const uR=re[i+k], uI=im[i+k];
+        const vR=re[i+k+len/2]*cR - im[i+k+len/2]*cI;
+        const vI=re[i+k+len/2]*cI + im[i+k+len/2]*cR;
+        re[i+k]=uR+vR; im[i+k]=uI+vI;
+        re[i+k+len/2]=uR-vR; im[i+k+len/2]=uI-vI;
+        const nR=cR*wR - cI*wI;
+        cI=cR*wI + cI*wR; cR=nR;
+      }
+    }
+  }
+  if(inv){for(let i=0;i<n;i++){re[i]/=n; im[i]/=n;}}
+}
+
+// ── Web Audio helpers ──────────────────────────────────────────
+let actx = null;
+function getAC(){ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
+let activeSrc = null;
+function playBuffer(buf){
+  const ac = getAC();
+  if(activeSrc){try{activeSrc.stop();}catch(e){}}
+  const s = ac.createBufferSource(); s.buffer = buf;
+  const g = ac.createGain(); g.gain.value = 0.6;
+  s.connect(g).connect(ac.destination); s.start();
+  activeSrc = s; return s;
+}
+function stopActive(){ if(activeSrc){try{activeSrc.stop();}catch(e){} activeSrc=null;} }
+
+function makeBuffer(dur, fillFn){
+  const ac = getAC();
+  const sr = ac.sampleRate;
+  const N = Math.floor(dur*sr);
+  const b = ac.createBuffer(1, N, sr);
+  const d = b.getChannelData(0);
+  fillFn(d, sr);
+  // soft fade in/out to avoid clicks
+  const fade = Math.min(256, N>>4);
+  for(let i=0;i<fade;i++){ d[i]*=i/fade; d[N-1-i]*=i/fade; }
+  return b;
+}
+
+// ── Chapter 3: Block-diagram construction kit ──────────────────
+(function bdk(){
+  const canvas = document.getElementById('bdkCanvas');
+  if(!canvas) return;
+  const selA = document.getElementById('bdkA');
+  const selB = document.getElementById('bdkB');
+  const selOp = document.getElementById('bdkOp');
+  const sigEl = document.getElementById('bdkSig');
+
+  // Type signatures for primitive boxes:  name -> [ins, outs]
+  const boxType = {
+    '_':[1,1], '!':[1,0], '+':[2,1], '*':[2,1],
+    '0.5':[0,1], '@(10)':[1,1], 'mem':[1,1],
+    '*(0.5)':[1,1], '*(0.99)':[1,1]
+  };
+  function typeOf(box){ return boxType[box] || [1,1]; }
+
+  function compose(op, ta, tb){
+    // returns [ins, outs] of composite, or null on mismatch
+    const [ai,ao] = ta, [bi,bo] = tb;
+    if(op===':'){ if(ao!==bi) return null; return [ai, bo]; }
+    if(op===','){ return [ai+bi, ao+bo]; }
+    if(op==='<:'){ // fan-out: A's ao outputs broadcast to B's bi inputs
+      if(bi===0) return null;
+      if(bi%ao!==0) return null;
+      return [ai, bo];
+    }
+    if(op===':>'){ // merge: A's ao outputs summed to B's bi inputs
+      if(bi===0) return null;
+      if(ao%bi!==0) return null;
+      return [ai, bo];
+    }
+    if(op==='~'){ // recurse: A=(ai ins → ao outs), B=(bi ins → bo outs)
+      // need ao === bi and bo <= ai. result = (ai - bo, ao)
+      if(ao !== bi) return null;
+      if(bo > ai) return null;
+      return [ai - bo, ao];
+    }
+    return null;
+  }
+
+  function box(g, x, y, w, h, label, col){
+    g.fillStyle = '#0a0b0f';
+    g.strokeStyle = col;
+    g.lineWidth = 1.4;
+    g.fillRect(x-w/2, y-h/2, w, h); g.strokeRect(x-w/2, y-h/2, w, h);
+    g.fillStyle = col; g.font = '400 15px "Lucida Console", monospace';
+    g.textAlign='center'; g.textBaseline='middle';
+    g.fillText(label, x, y);
+  }
+  function arrow(g, x1,y1,x2,y2, col){
+    g.strokeStyle=col; g.lineWidth=1.3; g.beginPath();
+    g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke();
+    const a = Math.atan2(y2-y1, x2-x1);
+    g.fillStyle=col; g.beginPath();
+    g.moveTo(x2,y2);
+    g.lineTo(x2-7*Math.cos(a-0.35), y2-7*Math.sin(a-0.35));
+    g.lineTo(x2-7*Math.cos(a+0.35), y2-7*Math.sin(a+0.35));
+    g.closePath(); g.fill();
+  }
+
+  function render(){
+    const w = fitWidth(canvas), h = 260;
+    const g = setupCanvas(canvas, w, h);
+    g.fillStyle = '#12141c'; g.fillRect(0,0,w,h);
+    const A = selA.value, B = selB.value, op = selOp.value;
+    const ta = typeOf(A), tb = typeOf(B);
+    const tc = compose(op, ta, tb);
+
+    // Draw two boxes with the operator between them
+    const bw=90, bh=48;
+    const y = h/2 - 20;
+    const cxA = w*0.25, cxB = w*0.75;
+
+    // wires into A
+    for(let i=0;i<ta[0];i++){
+      const yy = y - bh/2 - 15 - i*14;
+      arrow(g, cxA - bw/2 - 25, yy, cxA - bw/2, yy, '#5ce89a');
+    }
+    box(g, cxA, y, bw, bh, A, '#4a9de8');
+    // between operator label
+    g.fillStyle = '#e8a44a'; g.font = '500 22px "Lucida Console", monospace';
+    g.textAlign='center'; g.textBaseline='middle';
+    g.fillText(op, (cxA+cxB)/2, y);
+
+    box(g, cxB, y, bw, bh, B, '#b06ae8');
+
+    // wires between A and B (depending on op)
+    if(op===':' || op==='<:' || op===':>'){
+      for(let i=0;i<Math.max(ta[1], tb[0]);i++){
+        const yy = y - 12 + i*8;
+        arrow(g, cxA+bw/2, yy, cxB-bw/2, yy, '#e8a44a');
+      }
+    } else if(op==='~'){
+      // feedback curve
+      g.strokeStyle='#e85a7a'; g.lineWidth=1.4; g.beginPath();
+      g.moveTo(cxA+bw/2+4, y-bh/2+6);
+      g.bezierCurveTo(cxB, y-bh-30, cxB, y-bh-30, cxB-bw/2, y);
+      g.stroke();
+    }
+    // wires out of composite
+    const outs = tc ? tc[1] : tb[1];
+    for(let i=0;i<outs;i++){
+      const yy = y - bh/2 - 10 + i*14;
+      arrow(g, cxB + bw/2, yy, cxB + bw/2 + 28, yy, '#5ce89a');
+    }
+
+    // caption
+    g.fillStyle = '#d4d6e0';
+    g.font = '400 15px "Lucida Console", monospace';
+    g.textAlign='center';
+    g.fillText(`process = ${A} ${op} ${B};`, w/2, h - 50);
+    g.fillStyle = tc ? '#5ce89a' : '#e85a7a';
+    g.font = '400 13px "Lucida Console", monospace';
+    g.fillText(tc ? `signature: (${tc[0]} → ${tc[1]})` : 'type error: channel count mismatch', w/2, h - 22);
+    if(sigEl){ sigEl.textContent = tc ? `(${tc[0]} → ${tc[1]})` : 'type error'; sigEl.style.color = tc?'#5ce89a':'#e85a7a'; }
+  }
+  [selA,selB,selOp].forEach(s=>s.addEventListener('change', render));
+  window.addEventListener('resize', render);
+  render();
+})();
+
+// ── Chapter 5: Oscillator listening station ────────────────────
+(function osc(){
+  const canvas = document.getElementById('oscViz');
+  if(!canvas) return;
+  const selW = document.getElementById('oscWave');
+  const f = document.getElementById('oscF');
+  const fv = document.getElementById('oscFVal');
+  const btnPlay = document.getElementById('oscPlay');
+  const btnStop = document.getElementById('oscStop');
+
+  // polyBLEP correction (Välimäki & Huovilainen 2007)
+  function polyBLEP(t, dt){
+    if(t < dt){ t = t/dt; return t+t - t*t - 1.0; }
+    if(t > 1.0 - dt){ t = (t - 1.0)/dt; return t*t + t+t + 1.0; }
+    return 0.0;
+  }
+  function generate(wave, freq, sr, N){
+    const buf = new Float32Array(N);
+    const dt = freq/sr;
+    let t = 0;
+    for(let n=0;n<N;n++){
+      let s = 0;
+      if(wave==='sine') s = Math.sin(2*Math.PI*t);
+      else if(wave==='saw') s = 2*t - 1;
+      else if(wave==='sawBL'){ s = 2*t - 1; s -= polyBLEP(t, dt); }
+      else if(wave==='square'){
+        s = (t < 0.5) ? 1 : -1;
+        s += polyBLEP(t, dt);
+        let t2 = t + 0.5; if(t2 >= 1) t2 -= 1;
+        s -= polyBLEP(t2, dt);
+      }
+      else if(wave==='tri'){
+        s = (t < 0.5) ? (4*t - 1) : (3 - 4*t);
+      }
+      buf[n] = s;
+      t += dt; if(t >= 1) t -= 1;
+    }
+    return buf;
+  }
+
+  function render(){
+    const w = fitWidth(canvas), h = 220;
+    const g = setupCanvas(canvas, w, h);
+    g.fillStyle = '#12141c'; g.fillRect(0,0,w,h);
+    const freq = parseFloat(f.value); fv.textContent = freq.toFixed(0)+' Hz';
+    const sr = 44100;
+    const Nw = 2048;
+    const sig = generate(selW.value, freq, sr, Nw);
+    // left: time
+    const lw = w*0.48;
+    g.strokeStyle = '#2a2d3a'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(0, h/2); g.lineTo(lw, h/2); g.stroke();
+    g.strokeStyle = '#e8a44a'; g.lineWidth=1.2; g.beginPath();
+    const showN = Math.min(Nw, Math.floor(3*sr/freq));
+    for(let i=0;i<showN;i++){
+      const x = i/(showN-1)*lw;
+      const y = h/2 - sig[i]*h*0.38;
+      if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle = '#8a8d9a'; g.font = '11px "Lucida Console", monospace';
+    g.fillText('time', 8, 14);
+    // right: spectrum (FFT)
+    const re = new Float32Array(Nw), im = new Float32Array(Nw);
+    for(let i=0;i<Nw;i++){ re[i] = sig[i] * (0.5 - 0.5*Math.cos(2*Math.PI*i/(Nw-1))); }
+    fft(re, im, false);
+    const rx0 = w*0.52, rw = w - rx0 - 10;
+    g.strokeStyle = '#4a9de8'; g.lineWidth=1.0; g.beginPath();
+    const bins = Nw/2;
+    for(let k=1;k<bins;k++){
+      const mag = Math.sqrt(re[k]*re[k] + im[k]*im[k]);
+      const db = 20*Math.log10(mag+1e-9);
+      const y = h - 18 - (db + 80)/80 * (h - 30);
+      const x = rx0 + (Math.log2(k)/Math.log2(bins))*rw;
+      if(k===1) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle = '#8a8d9a'; g.fillText('spectrum  (log f)', rx0+6, 14);
+    // nyquist marker
+    g.strokeStyle = '#e85a7a'; g.setLineDash([3,3]); g.beginPath();
+    g.moveTo(rx0+rw, 20); g.lineTo(rx0+rw, h-10); g.stroke(); g.setLineDash([]);
+  }
+
+  function play(){
+    const ac = getAC();
+    const freq = parseFloat(f.value);
+    const buf = makeBuffer(2.0, (d, sr)=>{
+      const out = generate(selW.value, freq, sr, d.length);
+      for(let i=0;i<d.length;i++) d[i] = out[i]*0.3;
+    });
+    playBuffer(buf);
+  }
+  f.addEventListener('input', render);
+  selW.addEventListener('change', render);
+  btnPlay.addEventListener('click', play);
+  btnStop.addEventListener('click', stopActive);
+  window.addEventListener('resize', render);
+  render();
+})();
+
+// ── Chapter 6: Biquad frequency response ───────────────────────
+(function bq(){
+  const canvas = document.getElementById('bqViz');
+  if(!canvas) return;
+  const type = document.getElementById('bqType');
+  const fc = document.getElementById('bqFc'), fcV=document.getElementById('bqFcVal');
+  const Q  = document.getElementById('bqQ'), qV=document.getElementById('bqQVal');
+  const G  = document.getElementById('bqG'), gV=document.getElementById('bqGVal');
+  const bPlay = document.getElementById('bqPlay');
+  const bStop = document.getElementById('bqStop');
+
+  function coeffs(kind, fcHz, q, gDb, sr){
+    const w0 = 2*Math.PI*fcHz/sr;
+    const cs = Math.cos(w0), sn = Math.sin(w0);
+    const alpha = sn/(2*q);
+    const A = Math.pow(10, gDb/40);
+    let b0,b1,b2,a0,a1,a2;
+    if(kind==='lp'){
+      b0 = (1-cs)/2; b1 = 1-cs; b2 = (1-cs)/2;
+      a0 = 1+alpha; a1 = -2*cs; a2 = 1-alpha;
+    } else if(kind==='hp'){
+      b0 = (1+cs)/2; b1 = -(1+cs); b2 = (1+cs)/2;
+      a0 = 1+alpha; a1 = -2*cs; a2 = 1-alpha;
+    } else if(kind==='bp'){
+      b0 = alpha; b1 = 0; b2 = -alpha;
+      a0 = 1+alpha; a1 = -2*cs; a2 = 1-alpha;
+    } else if(kind==='notch'){
+      b0 = 1; b1 = -2*cs; b2 = 1;
+      a0 = 1+alpha; a1 = -2*cs; a2 = 1-alpha;
+    } else {
+      // peak
+      b0 = 1 + alpha*A; b1 = -2*cs; b2 = 1 - alpha*A;
+      a0 = 1 + alpha/A; a1 = -2*cs; a2 = 1 - alpha/A;
+    }
+    return [b0/a0, b1/a0, b2/a0, a1/a0, a2/a0];
+  }
+  function response(coef, Nf){
+    const [b0,b1,b2,a1,a2] = coef;
+    const out = new Float32Array(Nf);
+    for(let k=0;k<Nf;k++){
+      const w = Math.PI*(k+1)/Nf;
+      const cr = Math.cos(w), sr1 = -Math.sin(w);
+      // numerator
+      const nR = b0 + b1*cr + b2*Math.cos(2*w);
+      const nI =        b1*sr1 + b2*(-Math.sin(2*w));
+      const dR = 1 + a1*cr + a2*Math.cos(2*w);
+      const dI =     a1*sr1 + a2*(-Math.sin(2*w));
+      const num2 = nR*nR + nI*nI;
+      const den2 = dR*dR + dI*dI;
+      out[k] = 10*Math.log10(num2/den2 + 1e-12);
+    }
+    return out;
+  }
+  function poles(coef){
+    const [,,,a1,a2] = coef;
+    const disc = a1*a1 - 4*a2;
+    if(disc >= 0){
+      return [[(-a1 + Math.sqrt(disc))/2, 0], [(-a1 - Math.sqrt(disc))/2, 0]];
+    } else {
+      const r = Math.sqrt(-disc)/2;
+      return [[-a1/2, r], [-a1/2, -r]];
+    }
+  }
+  function render(){
+    const w = fitWidth(canvas), h = 280;
+    const g = setupCanvas(canvas, w, h);
+    g.fillStyle = '#12141c'; g.fillRect(0,0,w,h);
+    const fcHz = parseFloat(fc.value), q = parseFloat(Q.value), gd = parseFloat(G.value);
+    fcV.textContent = fcHz.toFixed(0)+' Hz';
+    qV.textContent = q.toFixed(1);
+    gV.textContent = gd.toFixed(1)+' dB';
+    const sr = 44100;
+    const c = coeffs(type.value, fcHz, q, gd, sr);
+    const Nf = 512;
+    const mag = response(c, Nf);
+
+    // Left: z-plane
+    const lw = h; // square
+    const cx = lw/2, cy = h/2, R = h*0.38;
+    g.strokeStyle = '#2a2d3a'; g.lineWidth=1; g.beginPath(); g.arc(cx, cy, R, 0, 2*Math.PI); g.stroke();
+    g.beginPath(); g.moveTo(cx-R-10, cy); g.lineTo(cx+R+10, cy); g.stroke();
+    g.beginPath(); g.moveTo(cx, cy-R-10); g.lineTo(cx, cy+R+10); g.stroke();
+    g.fillStyle = '#8a8d9a'; g.font='10px "Lucida Console", monospace'; g.fillText('z-plane', 8, 14);
+    const ps = poles(c);
+    g.fillStyle = '#e85a7a';
+    ps.forEach(([re,im])=>{
+      g.beginPath();
+      g.moveTo(cx + re*R - 5, cy - im*R - 5); g.lineTo(cx + re*R + 5, cy - im*R + 5);
+      g.moveTo(cx + re*R + 5, cy - im*R - 5); g.lineTo(cx + re*R - 5, cy - im*R + 5);
+      g.strokeStyle='#e85a7a'; g.lineWidth=2; g.stroke();
+    });
+
+    // Right: magnitude
+    const rx0 = lw + 10, rw = w - rx0 - 12;
+    const ry0 = 18, rh = h - 40;
+    g.strokeStyle = '#2a2d3a';
+    // grid
+    for(let db = -24; db <= 24; db += 6){
+      const y = ry0 + (1 - (db+24)/48)*rh;
+      g.beginPath(); g.moveTo(rx0, y); g.lineTo(rx0+rw, y); g.stroke();
+    }
+    g.strokeStyle = '#e8a44a'; g.lineWidth=1.4; g.beginPath();
+    for(let k=0;k<Nf;k++){
+      const x = rx0 + (Math.log2(k+1)/Math.log2(Nf))*rw;
+      const db = Math.max(-24, Math.min(24, mag[k]));
+      const y = ry0 + (1 - (db+24)/48)*rh;
+      if(k===0) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle = '#8a8d9a'; g.font='10px "Lucida Console", monospace'; g.fillText('|H(e^{jω})| [dB]', rx0+4, 14);
+  }
+  // biquad sample processing (direct form I)
+  function runBiquad(inBuf, c){
+    const N = inBuf.length, out = new Float32Array(N);
+    const [b0,b1,b2,a1,a2] = c;
+    let x1=0,x2=0,y1=0,y2=0;
+    for(let n=0;n<N;n++){
+      const x = inBuf[n];
+      const y = b0*x + b1*x1 + b2*x2 - a1*y1 - a2*y2;
+      x2 = x1; x1 = x; y2 = y1; y1 = y;
+      out[n] = y;
+    }
+    return out;
+  }
+  function play(){
+    const ac = getAC();
+    const buf = makeBuffer(2.0, (d, sr)=>{
+      // pink noise
+      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for(let i=0;i<d.length;i++){
+        const white = Math.random()*2-1;
+        b0 = 0.99886*b0 + white*0.0555179;
+        b1 = 0.99332*b1 + white*0.0750759;
+        b2 = 0.96900*b2 + white*0.1538520;
+        b3 = 0.86650*b3 + white*0.3104856;
+        b4 = 0.55000*b4 + white*0.5329522;
+        b5 = -0.7616*b5 - white*0.0168980;
+        d[i] = (b0+b1+b2+b3+b4+b5+b6+white*0.5362)*0.11;
+        b6 = white*0.115926;
+      }
+      const c = coeffs(type.value, parseFloat(fc.value), parseFloat(Q.value), parseFloat(G.value), sr);
+      const y = runBiquad(d, c);
+      for(let i=0;i<d.length;i++) d[i] = y[i]*0.5;
+    });
+    playBuffer(buf);
+  }
+  [fc,Q,G].forEach(s=>s.addEventListener('input', render));
+  type.addEventListener('change', render);
+  bPlay.addEventListener('click', play);
+  bStop.addEventListener('click', stopActive);
+  window.addEventListener('resize', render);
+  render();
+})();
+
+})();
+</script>
+
+<!-- ============================================================ -->
+<!-- DEMO SCRIPTS PART 2                                            -->
+<!-- ============================================================ -->
+<script>
+(function(){
+"use strict";
+const {DPR, setupCanvas, fitWidth} = window.__DSP;
+// forward-declared in part 1; redeclare local AC helpers
+let actx = null;
+function getAC(){ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
+let activeSrc = null;
+function playBuffer(buf){
+  const ac = getAC();
+  if(activeSrc){try{activeSrc.stop();}catch(e){}}
+  const s = ac.createBufferSource(); s.buffer = buf;
+  const g = ac.createGain(); g.gain.value = 0.6;
+  s.connect(g).connect(ac.destination); s.start();
+  activeSrc = s; return s;
+}
+function stopActive(){ if(activeSrc){try{activeSrc.stop();}catch(e){} activeSrc=null;} }
+function makeBuffer(dur, fillFn){
+  const ac = getAC();
+  const sr = ac.sampleRate;
+  const N = Math.floor(dur*sr);
+  const b = ac.createBuffer(1, N, sr);
+  const d = b.getChannelData(0);
+  fillFn(d, sr);
+  const fade = Math.min(256, N>>4);
+  for(let i=0;i<fade;i++){ d[i]*=i/fade; d[N-1-i]*=i/fade; }
+  return b;
+}
+
+// ── Chapter 7: z-plane pole + impulse + magnitude for + ~ *(a) ──
+(function zpole(){
+  const canvas = document.getElementById('zpolViz');
+  if(!canvas) return;
+  const aS = document.getElementById('zpolA'), aV=document.getElementById('zpolAVal');
+  const bImp = document.getElementById('zpolImp');
+  const bStop = document.getElementById('zpolStop');
+  function render(){
+    const w = fitWidth(canvas), h = 320;
+    const g = setupCanvas(canvas, w, h);
+    g.fillStyle = '#12141c'; g.fillRect(0,0,w,h);
+    const a = parseFloat(aS.value); aV.textContent = a.toFixed(2);
+    const cw = Math.min(h - 60, w/3.2);
+    // Z-plane
+    const cx = cw/2 + 20, cy = h/2, R = cw*0.4;
+    g.strokeStyle = '#2a2d3a'; g.lineWidth=1;
+    g.beginPath(); g.arc(cx, cy, R, 0, 2*Math.PI); g.stroke();
+    g.beginPath(); g.moveTo(cx-R-10, cy); g.lineTo(cx+R+10, cy); g.stroke();
+    g.beginPath(); g.moveTo(cx, cy-R-10); g.lineTo(cx, cy+R+10); g.stroke();
+    g.fillStyle='#8a8d9a'; g.font='10px "Lucida Console", monospace'; g.fillText('z-plane', 8, 14);
+    g.fillStyle='#e85a7a';
+    g.strokeStyle='#e85a7a'; g.lineWidth=2;
+    g.beginPath(); g.moveTo(cx+a*R-6,cy-6); g.lineTo(cx+a*R+6,cy+6);
+    g.moveTo(cx+a*R+6,cy-6); g.lineTo(cx+a*R-6,cy+6); g.stroke();
+    g.fillStyle='#d4d6e0'; g.font='11px "Lucida Console", monospace';
+    g.fillText('×  pole at z=a', cx-18, cy + R + 22);
+
+    // Impulse response
+    const rx0 = cw + 40, rw = (w - rx0 - 20)*0.5;
+    const midY = h/2;
+    g.strokeStyle='#2a2d3a'; g.beginPath(); g.moveTo(rx0, midY); g.lineTo(rx0+rw, midY); g.stroke();
+    g.strokeStyle='#e8a44a'; g.lineWidth=1.3; g.beginPath();
+    const IRN = 120;
+    for(let n=0;n<IRN;n++){
+      const h_n = Math.pow(a, n);
+      const x = rx0 + n/(IRN-1)*rw;
+      const y = midY - h_n*h*0.35;
+      if(n===0) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle='#8a8d9a'; g.font='10px "Lucida Console", monospace'; g.fillText('impulse h[n]=a^n', rx0+4, 14);
+
+    // Magnitude response
+    const mx0 = rx0 + rw + 24, mw = w - mx0 - 12;
+    const my0 = 18, mh = h - 40;
+    g.strokeStyle='#2a2d3a';
+    for(let db=-24; db<=24; db+=6){
+      const y = my0 + (1 - (db+24)/48)*mh;
+      g.beginPath(); g.moveTo(mx0,y); g.lineTo(mx0+mw,y); g.stroke();
+    }
+    g.strokeStyle='#4a9de8'; g.lineWidth=1.3; g.beginPath();
+    const Nf=256;
+    for(let k=0;k<Nf;k++){
+      const wk = Math.PI*(k+1)/Nf;
+      const mag2 = 1.0/(1.0 - 2.0*a*Math.cos(wk) + a*a);
+      const db = 10*Math.log10(mag2);
+      const x = mx0 + (Math.log2(k+1)/Math.log2(Nf))*mw;
+      const y = my0 + (1 - (Math.max(-24,Math.min(24,db))+24)/48)*mh;
+      if(k===0) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle='#8a8d9a'; g.fillText('|H(e^{jω})| [dB]', mx0+4, 14);
+  }
+  function play(){
+    const a = parseFloat(aS.value);
+    const buf = makeBuffer(2.0, (d, sr)=>{
+      // repeated impulse train at 3 Hz
+      const period = Math.floor(sr/3);
+      for(let i=0;i<d.length;i++){
+        const imp = (i%period===0)?1:0;
+        d[i] = imp;
+      }
+      // apply filter  y[n] = x[n] + a y[n-1]
+      let y=0;
+      for(let i=0;i<d.length;i++){ y = d[i] + a*y; d[i] = y*0.25; }
+    });
+    playBuffer(buf);
+  }
+  aS.addEventListener('input', render);
+  bImp.addEventListener('click', play);
+  bStop.addEventListener('click', stopActive);
+  window.addEventListener('resize', render);
+  render();
+})();
+
+// ── Chapter 8: Mini FDN (4-delay) reverb visualisation + audio ──
+(function fdn(){
+  const canvas = document.getElementById('fdnViz');
+  if(!canvas) return;
+  const gS = document.getElementById('fdnG'), gV=document.getElementById('fdnGVal');
+  const wS = document.getElementById('fdnW'), wV=document.getElementById('fdnWVal');
+  const bImp = document.getElementById('fdnImp');
+  const bNz  = document.getElementById('fdnNz');
+  const bStop= document.getElementById('fdnStop');
+  const DL = [601, 691, 773, 853]; // subset of 8 for JS
+  function runFDN(input, sr, g, wet){
+    const N = input.length;
+    const K = DL.length;
+    const bufs = DL.map(n=>new Float32Array(n));
+    const idx = new Int32Array(K);
+    const y = new Float32Array(N);
+    const out = new Float32Array(N);
+    for(let n=0;n<N;n++){
+      // read current delay outputs
+      const rd = new Float32Array(K);
+      for(let i=0;i<K;i++) rd[i] = bufs[i][idx[i]];
+      // Householder mix:  y = d - (2/K)*sum(d)
+      let s = 0; for(let i=0;i<K;i++) s += rd[i];
+      s *= 2.0/K;
+      const mix = new Float32Array(K);
+      for(let i=0;i<K;i++) mix[i] = rd[i] - s;
+      // feedback gain, plus input injection
+      for(let i=0;i<K;i++){
+        bufs[i][idx[i]] = mix[i]*g + input[n]*0.25;
+        idx[i] = (idx[i]+1) % DL[i];
+      }
+      y[n] = rd[0]+rd[1]+rd[2]+rd[3];
+      out[n] = (1-wet)*input[n] + wet*0.25*y[n];
+    }
+    return out;
+  }
+  function render(tailBuf){
+    const w = fitWidth(canvas), h = 240;
+    const g = setupCanvas(canvas, w, h);
+    g.fillStyle = '#12141c'; g.fillRect(0,0,w,h);
+    const gVal = parseFloat(gS.value); gV.textContent = gVal.toFixed(2);
+    const wVal = parseFloat(wS.value); wV.textContent = wVal.toFixed(2);
+    const txt = tailBuf ? 'last response (orange) · log envelope (blue)' : 'press impulse or noise to see the tail';
+    g.fillStyle='#8a8d9a'; g.font='11px "Lucida Console", monospace'; g.fillText(txt, 8, 14);
+    if(!tailBuf) return;
+    const mid = h*0.45;
+    g.strokeStyle='#2a2d3a'; g.beginPath(); g.moveTo(0, mid); g.lineTo(w, mid); g.stroke();
+    g.strokeStyle='#e8a44a'; g.lineWidth=0.8; g.beginPath();
+    const S = tailBuf.length;
+    let pk = 0.1; for(let i=0;i<S;i++) pk = Math.max(pk, Math.abs(tailBuf[i]));
+    for(let i=0;i<S;i++){
+      const x = i/(S-1)*w;
+      const y = mid - tailBuf[i]/pk*h*0.32;
+      if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    // envelope in dB
+    const y0 = h*0.78, hE = h*0.22 - 4;
+    g.strokeStyle='#4a9de8'; g.lineWidth=1.2; g.beginPath();
+    const win = 512;
+    for(let i=0;i<S;i+=64){
+      let rms = 0; const lo = Math.max(0,i-win), hi = Math.min(S,i+win);
+      for(let j=lo;j<hi;j++) rms += tailBuf[j]*tailBuf[j];
+      rms = Math.sqrt(rms/(hi-lo));
+      const db = 20*Math.log10(rms/pk + 1e-9);
+      const x = i/(S-1)*w;
+      const y = y0 + (1 - (db+60)/60)*hE;
+      if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle='#8a8d9a'; g.fillText('envelope (dB)', 8, y0 - 4);
+  }
+  function playImp(){
+    const gVal = parseFloat(gS.value), wVal = parseFloat(wS.value);
+    const buf = makeBuffer(4.0, (d, sr)=>{
+      const x = new Float32Array(d.length);
+      x[0] = 1.0;
+      const y = runFDN(x, sr, gVal, 1.0);
+      for(let i=0;i<d.length;i++) d[i] = y[i]*0.6;
+    });
+    render(buf.getChannelData(0));
+    playBuffer(buf);
+  }
+  function playNz(){
+    const gVal = parseFloat(gS.value), wVal = parseFloat(wS.value);
+    const buf = makeBuffer(4.0, (d, sr)=>{
+      const x = new Float32Array(d.length);
+      for(let i=0;i<Math.floor(sr*0.1);i++) x[i] = (Math.random()*2-1)*0.6;
+      const y = runFDN(x, sr, gVal, wVal);
+      for(let i=0;i<d.length;i++) d[i] = y[i]*0.6;
+    });
+    render(buf.getChannelData(0));
+    playBuffer(buf);
+  }
+  gS.addEventListener('input', ()=>render());
+  wS.addEventListener('input', ()=>render());
+  bImp.addEventListener('click', playImp);
+  bNz.addEventListener('click', playNz);
+  bStop.addEventListener('click', stopActive);
+  window.addEventListener('resize', ()=>render());
+  render();
+})();
+
+// ── Chapter 9: Karplus-Strong pluck ─────────────────────────────
+(function ks(){
+  const canvas = document.getElementById('ksViz');
+  if(!canvas) return;
+  const fS = document.getElementById('ksF'), fV = document.getElementById('ksFVal');
+  const dS = document.getElementById('ksD'), dV = document.getElementById('ksDVal');
+  const bP = document.getElementById('ksPluck');
+  const bStop = document.getElementById('ksStop');
+
+  function synth(freq, decay, sr, durSec){
+    const N = Math.floor(durSec*sr);
+    const out = new Float32Array(N);
+    const L = Math.max(2, Math.floor(sr/freq) - 1);
+    const buf = new Float32Array(L);
+    // excitation: noise burst for one period
+    for(let i=0;i<L;i++) buf[i] = (Math.random()*2-1);
+    let idx = 0, prev = 0;
+    for(let n=0;n<N;n++){
+      const cur = buf[idx];
+      // 2-tap average lowpass with decay
+      const y = decay * 0.5 * (cur + prev);
+      out[n] = cur;
+      buf[idx] = y;
+      prev = cur;
+      idx = (idx+1)%L;
+    }
+    return out;
+  }
+
+  function render(bufShown){
+    const w = fitWidth(canvas), h = 240;
+    const g = setupCanvas(canvas, w, h);
+    g.fillStyle = '#12141c'; g.fillRect(0,0,w,h);
+    const freq = parseFloat(fS.value); fV.textContent = freq.toFixed(0)+' Hz';
+    const dec = parseFloat(dS.value); dV.textContent = dec.toFixed(4);
+    if(!bufShown) { g.fillStyle='#8a8d9a'; g.font='11px "Lucida Console", monospace'; g.fillText('press pluck to hear', 8, 14); return; }
+    const midTop = h*0.3, hTop = h*0.3;
+    g.strokeStyle='#2a2d3a'; g.beginPath(); g.moveTo(0, midTop); g.lineTo(w, midTop); g.stroke();
+    g.strokeStyle='#e8a44a'; g.lineWidth=0.9; g.beginPath();
+    const Nshow = Math.min(bufShown.length, 2048);
+    let pk=0.1; for(let i=0;i<Nshow;i++) pk = Math.max(pk, Math.abs(bufShown[i]));
+    for(let i=0;i<Nshow;i++){
+      const x = i/(Nshow-1)*w;
+      const y = midTop - bufShown[i]/pk*hTop;
+      if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle='#8a8d9a'; g.font='11px "Lucida Console", monospace'; g.fillText('first 2048 samples', 8, 14);
+    // log envelope
+    const y0 = h*0.66, hE = h*0.32 - 6;
+    g.strokeStyle='#4a9de8'; g.lineWidth=1.2; g.beginPath();
+    const step = Math.max(1, Math.floor(bufShown.length/1024));
+    const win = 512;
+    let first = true;
+    for(let i=0;i<bufShown.length;i+=step){
+      let rms=0; const lo=Math.max(0,i-win), hi=Math.min(bufShown.length,i+win);
+      for(let j=lo;j<hi;j++) rms += bufShown[j]*bufShown[j];
+      rms = Math.sqrt(rms/(hi-lo));
+      const db = 20*Math.log10(rms/pk + 1e-9);
+      const x = i/(bufShown.length-1)*w;
+      const y = y0 + (1 - (db+60)/60)*hE;
+      if(first){ g.moveTo(x,y); first=false; } else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle='#8a8d9a'; g.fillText('log envelope (dB)', 8, y0 - 4);
+  }
+  function play(){
+    const freq = parseFloat(fS.value), dec = parseFloat(dS.value);
+    const buf = makeBuffer(3.0, (d, sr)=>{
+      const y = synth(freq, dec, sr, 3.0);
+      for(let i=0;i<d.length;i++) d[i] = y[i]*0.5;
+    });
+    render(buf.getChannelData(0));
+    playBuffer(buf);
+  }
+  fS.addEventListener('input', ()=>render());
+  dS.addEventListener('input', ()=>render());
+  bP.addEventListener('click', play);
+  bStop.addEventListener('click', stopActive);
+  window.addEventListener('resize', ()=>render());
+  render();
+})();
+
+// ── Chapter 11: Channel strip ──────────────────────────────────
+(function cs(){
+  const canvas = document.getElementById('csViz');
+  if(!canvas) return;
+  const csLow = document.getElementById('csLow'), csLowV = document.getElementById('csLowVal');
+  const csMid = document.getElementById('csMid'), csMidV = document.getElementById('csMidVal');
+  const csHigh= document.getElementById('csHigh'), csHighV= document.getElementById('csHighVal');
+  const csR   = document.getElementById('csR'), csRV = document.getElementById('csRVal');
+  const csT   = document.getElementById('csT'), csTV = document.getElementById('csTVal');
+  const bP = document.getElementById('csPlay');
+  const bS = document.getElementById('csStop');
+
+  // Build three filters (low-shelf 250, peak 1200, high-shelf 4000) magnitudes combined.
+  function shelfResp(kind, fc, gainDb, q, Nf, sr){
+    const A = Math.pow(10, gainDb/40);
+    const w0 = 2*Math.PI*fc/sr;
+    const cs1 = Math.cos(w0), sn = Math.sin(w0);
+    const alpha = sn/(2*q);
+    let b0,b1,b2,a0,a1,a2;
+    if(kind==='low'){
+      const beta = Math.sqrt(A)/q;
+      b0 = A*((A+1) - (A-1)*cs1 + beta*sn);
+      b1 = 2*A*((A-1) - (A+1)*cs1);
+      b2 = A*((A+1) - (A-1)*cs1 - beta*sn);
+      a0 = (A+1) + (A-1)*cs1 + beta*sn;
+      a1 = -2*((A-1) + (A+1)*cs1);
+      a2 = (A+1) + (A-1)*cs1 - beta*sn;
+    } else if(kind==='high'){
+      const beta = Math.sqrt(A)/q;
+      b0 = A*((A+1) + (A-1)*cs1 + beta*sn);
+      b1 = -2*A*((A-1) + (A+1)*cs1);
+      b2 = A*((A+1) + (A-1)*cs1 - beta*sn);
+      a0 = (A+1) - (A-1)*cs1 + beta*sn;
+      a1 = 2*((A-1) - (A+1)*cs1);
+      a2 = (A+1) - (A-1)*cs1 - beta*sn;
+    } else { // peak
+      b0 = 1 + alpha*A; b1 = -2*cs1; b2 = 1 - alpha*A;
+      a0 = 1 + alpha/A; a1 = -2*cs1; a2 = 1 - alpha/A;
+    }
+    const out = new Float32Array(Nf);
+    for(let k=0;k<Nf;k++){
+      const w = Math.PI*(k+1)/Nf;
+      const cw = Math.cos(w), sw = -Math.sin(w);
+      const c2w = Math.cos(2*w), s2w = -Math.sin(2*w);
+      const nR = b0 + b1*cw + b2*c2w;
+      const nI =      b1*sw + b2*s2w;
+      const dR = a0 + a1*cw + a2*c2w;
+      const dI =      a1*sw + a2*s2w;
+      out[k] = 10*Math.log10((nR*nR+nI*nI)/(dR*dR+dI*dI) + 1e-12);
+    }
+    return out;
+  }
+
+  function render(){
+    const w = fitWidth(canvas), h = 220;
+    const g = setupCanvas(canvas, w, h);
+    g.fillStyle = '#12141c'; g.fillRect(0,0,w,h);
+    const lG = parseFloat(csLow.value), mG=parseFloat(csMid.value), hG=parseFloat(csHigh.value);
+    const rat = parseFloat(csR.value), th = parseFloat(csT.value);
+    csLowV.textContent = (lG>=0?'+':'')+lG.toFixed(1);
+    csMidV.textContent = (mG>=0?'+':'')+mG.toFixed(1);
+    csHighV.textContent = (hG>=0?'+':'')+hG.toFixed(1);
+    csRV.textContent = rat.toFixed(1);
+    csTV.textContent = th.toFixed(0);
+    const sr = 44100, Nf = 256;
+    const A = shelfResp('low', 250, lG, 0.7, Nf, sr);
+    const B = shelfResp('peak', 1200, mG, 1.0, Nf, sr);
+    const C = shelfResp('high', 4000, hG, 0.7, Nf, sr);
+    const total = new Float32Array(Nf);
+    for(let k=0;k<Nf;k++) total[k] = A[k]+B[k]+C[k];
+    // Left: compressor static curve
+    const lw = w*0.45, cxa = 10, cya = 10;
+    const ch = h - 30;
+    g.strokeStyle='#2a2d3a'; g.lineWidth=1;
+    for(let i=0;i<=10;i++){
+      const y = cya + i/10*ch;
+      g.beginPath(); g.moveTo(cxa, y); g.lineTo(cxa+lw, y); g.stroke();
+    }
+    // draw y=x reference
+    g.strokeStyle='#3a3d4a'; g.setLineDash([3,3]);
+    g.beginPath(); g.moveTo(cxa, cya+ch); g.lineTo(cxa+lw, cya); g.stroke(); g.setLineDash([]);
+    // curve
+    g.strokeStyle='#e8a44a'; g.lineWidth=1.3; g.beginPath();
+    for(let xi=0;xi<=60;xi++){
+      const xdB = -60 + xi; // input
+      let ydB;
+      const knee = 6;
+      const over = xdB - th;
+      if(over < -knee/2) ydB = xdB;
+      else if(over > knee/2) ydB = th + over/rat;
+      else {
+        const t = (over + knee/2)/knee;
+        ydB = xdB + (1/rat - 1)*(over + knee/2)*(over + knee/2)/(2*knee);
+      }
+      const px = cxa + (xdB+60)/60*lw;
+      const py = cya + (1 - (ydB+60)/60)*ch;
+      if(xi===0) g.moveTo(px,py); else g.lineTo(px,py);
+    }
+    g.stroke();
+    g.fillStyle='#8a8d9a'; g.font='11px "Lucida Console", monospace';
+    g.fillText('compressor: in dB → out dB', cxa+4, cya-2);
+
+    // Right: EQ magnitude
+    const rx0 = w*0.52, rw = w - rx0 - 10;
+    const ry0 = 10, rh = h - 30;
+    g.strokeStyle='#2a2d3a';
+    for(let db=-12; db<=12; db+=3){
+      const y = ry0 + (1 - (db+12)/24)*rh;
+      g.beginPath(); g.moveTo(rx0, y); g.lineTo(rx0+rw, y); g.stroke();
+    }
+    g.strokeStyle='#4a9de8'; g.lineWidth=1.4; g.beginPath();
+    for(let k=0;k<Nf;k++){
+      const x = rx0 + (Math.log2(k+1)/Math.log2(Nf))*rw;
+      const dbV = Math.max(-12, Math.min(12, total[k]));
+      const y = ry0 + (1 - (dbV+12)/24)*rh;
+      if(k===0) g.moveTo(x,y); else g.lineTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle='#8a8d9a'; g.font='11px "Lucida Console", monospace';
+    g.fillText('3-band EQ magnitude (dB)', rx0+4, ry0-2);
+  }
+  // drum-loop synthesised
+  function drumLoop(d, sr){
+    const tempoBPM = 120;
+    const beat = sr * 60/tempoBPM / 4; // 16th
+    for(let n=0;n<d.length;n++){
+      const pos = Math.floor(n/beat) % 16;
+      const tIn = (n % beat)/sr;
+      let s = 0;
+      if(pos===0 || pos===8){
+        // kick ~ 60Hz decay env
+        const env = Math.exp(-tIn*15);
+        s += Math.sin(2*Math.PI*60*tIn*(1+tIn*6))*env*0.9;
+      }
+      if(pos===4 || pos===12){
+        const env = Math.exp(-tIn*25);
+        // snare = noise + tone
+        s += ((Math.random()*2-1)*0.7 + Math.sin(2*Math.PI*220*tIn)*0.4)*env;
+      }
+      if(pos%2===0){
+        const env = Math.exp(-tIn*80);
+        s += (Math.random()*2-1)*env*0.25;
+      }
+      d[n] = s*0.8;
+    }
+  }
+  // simple biquad apply helper
+  function applyBq(inBuf, c){
+    const [b0,b1,b2,a1,a2] = c;
+    let x1=0,x2=0,y1=0,y2=0;
+    for(let i=0;i<inBuf.length;i++){
+      const x = inBuf[i];
+      const y = b0*x+b1*x1+b2*x2 - a1*y1 - a2*y2;
+      x2=x1;x1=x;y2=y1;y1=y; inBuf[i]=y;
+    }
+  }
+  function cookShelf(kind, fc, gDb, q, sr){
+    const A = Math.pow(10, gDb/40);
+    const w0 = 2*Math.PI*fc/sr;
+    const cs1 = Math.cos(w0), sn = Math.sin(w0);
+    const alpha = sn/(2*q);
+    let b0,b1,b2,a0,a1,a2;
+    if(kind==='low'){
+      const beta = Math.sqrt(A)/q;
+      b0 = A*((A+1)-(A-1)*cs1+beta*sn);
+      b1 = 2*A*((A-1)-(A+1)*cs1);
+      b2 = A*((A+1)-(A-1)*cs1-beta*sn);
+      a0 = (A+1)+(A-1)*cs1+beta*sn;
+      a1 = -2*((A-1)+(A+1)*cs1);
+      a2 = (A+1)+(A-1)*cs1-beta*sn;
+    } else if(kind==='high'){
+      const beta = Math.sqrt(A)/q;
+      b0 = A*((A+1)+(A-1)*cs1+beta*sn);
+      b1 = -2*A*((A-1)+(A+1)*cs1);
+      b2 = A*((A+1)+(A-1)*cs1-beta*sn);
+      a0 = (A+1)-(A-1)*cs1+beta*sn;
+      a1 = 2*((A-1)-(A+1)*cs1);
+      a2 = (A+1)-(A-1)*cs1-beta*sn;
+    } else {
+      b0 = 1+alpha*A; b1 = -2*cs1; b2 = 1-alpha*A;
+      a0 = 1+alpha/A; a1 = -2*cs1; a2 = 1-alpha/A;
+    }
+    return [b0/a0, b1/a0, b2/a0, a1/a0, a2/a0];
+  }
+  // feed-forward compressor with soft knee
+  function comp(d, rat, thDb, attMs, relMs, sr){
+    const att = Math.exp(-1.0/(attMs*0.001*sr));
+    const rel = Math.exp(-1.0/(relMs*0.001*sr));
+    let env = 0;
+    const knee = 6;
+    for(let i=0;i<d.length;i++){
+      const x = d[i];
+      const a = Math.abs(x);
+      env = a > env ? att*env + (1-att)*a : rel*env + (1-rel)*a;
+      const inDb = 20*Math.log10(env + 1e-6);
+      const over = inDb - thDb;
+      let gainDb = 0;
+      if(over > knee/2) gainDb = (1/rat - 1)*over;
+      else if(over > -knee/2) gainDb = (1/rat - 1)*(over+knee/2)*(over+knee/2)/(2*knee);
+      const g = Math.pow(10, gainDb/20);
+      d[i] = x * g;
+    }
+  }
+  function play(){
+    const lG=parseFloat(csLow.value), mG=parseFloat(csMid.value), hG=parseFloat(csHigh.value);
+    const rat=parseFloat(csR.value), th=parseFloat(csT.value);
+    const buf = makeBuffer(3.5, (d, sr)=>{
+      drumLoop(d, sr);
+      applyBq(d, cookShelf('low',  250, lG, 0.7, sr));
+      applyBq(d, cookShelf('peak', 1200, mG, 1.0, sr));
+      applyBq(d, cookShelf('high', 4000, hG, 0.7, sr));
+      comp(d, rat, th, 5, 80, sr);
+      for(let i=0;i<d.length;i++) d[i] *= 0.5;
+    });
+    playBuffer(buf);
+  }
+  [csLow,csMid,csHigh,csR,csT].forEach(s=>s.addEventListener('input', render));
+  bP.addEventListener('click', play);
+  bS.addEventListener('click', stopActive);
+  window.addEventListener('resize', render);
+  render();
+})();
+
+})();
+</script>
+
+</body>
+</html>
