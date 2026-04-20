@@ -450,11 +450,11 @@ table.simple td code{font-family:'Lucida Console',Monaco,monospace;color:var(--a
       </label>
       <label>op
         <select id="bdkOp">
-          <option value=":" selected>:  sequential</option>
+          <option value=":">:  sequential</option>
           <option value=",">,  parallel</option>
           <option value="<:">&lt;: split</option>
           <option value=":>">:&gt; merge</option>
-          <option value="~">~  recursive</option>
+          <option value="~" selected>~  recursive</option>
         </select>
       </label>
       <label>B
@@ -462,12 +462,12 @@ table.simple td code{font-family:'Lucida Console',Monaco,monospace;color:var(--a
           <option value="_">_  (through)</option>
           <option value="!">!  (cut)</option>
           <option value="+">+  (adder)</option>
-          <option value="*" selected>*  (mul)</option>
+          <option value="*">*  (mul)</option>
           <option value="0.5">0.5 (const)</option>
           <option value="@(10)">@(10)</option>
           <option value="mem">mem</option>
           <option value="*(0.5)">*(0.5)</option>
-          <option value="*(0.99)">*(0.99)</option>
+          <option value="*(0.99)" selected>*(0.99)</option>
         </select>
       </label>
       <span id="bdkSig" style="font-family:'Lucida Console',monospace;color:#5ce89a;font-size:.85rem"></span>
@@ -675,7 +675,7 @@ table.simple td code{font-family:'Lucida Console',Monaco,monospace;color:var(--a
       <button id="bqPlay">&#9654; test</button>
       <button id="bqStop">&#9632; stop</button>
     </div>
-    <div class="viz-caption">Top: pole-zero plot on the unit circle. Bottom: magnitude response in dB, computed by evaluating H(e^{j&#969;}) at 512 frequencies. Audio test: pink noise through the filter.</div>
+    <div class="viz-caption">Left: pole-zero plot on the unit circle. Right: magnitude response in dB, computed by evaluating H(e^{j&#969;}) at 512 frequencies. Audio test: pink noise through the filter.</div>
   </div>
 </section>
 
@@ -1513,10 +1513,17 @@ function makeBuffer(dur, fillFn){
     const y = h/2 - 20;
     const cxA = w*0.25, cxB = w*0.75;
 
-    // wires into A
+    // Helper: evenly distribute n wires across the vertical edge of a box
+    function edgeY(n, i){
+      if(n<=1) return y;
+      const span = bh - 10;
+      return y - span/2 + i*(span/(n-1));
+    }
+
+    // wires into A (evenly across the left edge of A)
     for(let i=0;i<ta[0];i++){
-      const yy = y - bh/2 - 15 - i*14;
-      arrow(g, cxA - bw/2 - 25, yy, cxA - bw/2, yy, '#5ce89a');
+      const yy = edgeY(ta[0], i);
+      arrow(g, cxA - bw/2 - 28, yy, cxA - bw/2, yy, '#5ce89a');
     }
     box(g, cxA, y, bw, bh, A, '#4a9de8');
     // between operator label
@@ -1528,21 +1535,46 @@ function makeBuffer(dur, fillFn){
 
     // wires between A and B (depending on op)
     if(op===':' || op==='<:' || op===':>'){
-      for(let i=0;i<Math.max(ta[1], tb[0]);i++){
-        const yy = y - 12 + i*8;
+      const nwires = Math.max(1, Math.max(ta[1], tb[0]));
+      for(let i=0;i<nwires;i++){
+        const yy = edgeY(nwires, i);
         arrow(g, cxA+bw/2, yy, cxB-bw/2, yy, '#e8a44a');
       }
     } else if(op==='~'){
-      // feedback curve
-      g.strokeStyle='#e85a7a'; g.lineWidth=1.4; g.beginPath();
-      g.moveTo(cxA+bw/2+4, y-bh/2+6);
-      g.bezierCurveTo(cxB, y-bh-30, cxB, y-bh-30, cxB-bw/2, y);
-      g.stroke();
+      // forward A → B (ao wires)
+      const fwd = Math.max(1, ta[1]);
+      for(let i=0;i<fwd;i++){
+        const yy = edgeY(fwd, i);
+        arrow(g, cxA+bw/2, yy, cxB-bw/2, yy, '#e8a44a');
+      }
+      // feedback B → A (bo wires through 1-sample delay)
+      g.strokeStyle='#e85a7a'; g.lineWidth=1.4;
+      const fbk = Math.max(1, tb[1]);
+      for(let i=0;i<fbk;i++){
+        const yBK = y + bh/2 + 14 + i*10;
+        const srcX = cxB + bw/2 - 6, dstX = cxA - bw/2 + 6;
+        g.beginPath();
+        g.moveTo(srcX, y + bh/2);
+        g.lineTo(srcX, yBK);
+        g.lineTo(dstX, yBK);
+        g.lineTo(dstX, y + bh/2);
+        g.stroke();
+        // arrow head pointing up into A
+        g.fillStyle='#e85a7a'; g.beginPath();
+        g.moveTo(dstX, y + bh/2);
+        g.lineTo(dstX - 4, y + bh/2 + 7);
+        g.lineTo(dstX + 4, y + bh/2 + 7);
+        g.closePath(); g.fill();
+      }
+      // z^-1 label on the feedback
+      g.fillStyle = '#e85a7a'; g.font = '400 11px "Lucida Console", monospace';
+      g.textAlign='center'; g.textBaseline='middle';
+      g.fillText('z\u207B\u00B9', (cxA+cxB)/2, y + bh/2 + 14);
     }
-    // wires out of composite
-    const outs = tc ? tc[1] : tb[1];
+    // wires out of composite (evenly across the right edge of B)
+    const outs = tc ? tc[1] : Math.max(1, tb[1]);
     for(let i=0;i<outs;i++){
-      const yy = y - bh/2 - 10 + i*14;
+      const yy = edgeY(outs, i);
       arrow(g, cxB + bw/2, yy, cxB + bw/2 + 28, yy, '#5ce89a');
     }
 
@@ -1623,17 +1655,23 @@ function makeBuffer(dur, fillFn){
     g.stroke();
     g.fillStyle = '#8a8d9a'; g.font = '11px "Lucida Console", monospace';
     g.fillText('time', 8, 14);
-    // right: spectrum (FFT)
+    // right: spectrum (FFT) — normalise so 0 dB is the peak bin
     const re = new Float32Array(Nw), im = new Float32Array(Nw);
     for(let i=0;i<Nw;i++){ re[i] = sig[i] * (0.5 - 0.5*Math.cos(2*Math.PI*i/(Nw-1))); }
     fft(re, im, false);
+    const bins = Nw/2;
+    let pk = 1e-9;
+    for(let k=1;k<bins;k++){
+      const m = Math.sqrt(re[k]*re[k] + im[k]*im[k]);
+      if(m > pk) pk = m;
+    }
     const rx0 = w*0.52, rw = w - rx0 - 10;
     g.strokeStyle = '#4a9de8'; g.lineWidth=1.0; g.beginPath();
-    const bins = Nw/2;
     for(let k=1;k<bins;k++){
       const mag = Math.sqrt(re[k]*re[k] + im[k]*im[k]);
-      const db = 20*Math.log10(mag+1e-9);
-      const y = h - 18 - (db + 80)/80 * (h - 30);
+      const db = 20*Math.log10(mag/pk + 1e-9);       // [-inf, 0] dB
+      const dbClamped = Math.max(-80, Math.min(0, db));
+      const y = h - 18 - (dbClamped + 80)/80 * (h - 30);
       const x = rx0 + (Math.log2(k)/Math.log2(bins))*rw;
       if(k===1) g.moveTo(x,y); else g.lineTo(x,y);
     }
