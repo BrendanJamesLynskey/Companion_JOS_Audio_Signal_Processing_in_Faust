@@ -1762,6 +1762,19 @@ function makeBuffer(dur, fillFn){
       return [[-a1/2, r], [-a1/2, -r]];
     }
   }
+  // Roots of b0 + b1 z^-1 + b2 z^-2 -- equivalently z^2 + (b1/b0) z + (b2/b0)
+  function zeros(coef){
+    const [b0,b1,b2] = coef;
+    if(Math.abs(b0) < 1e-12) return [];
+    const u = b1/b0, v = b2/b0;
+    const disc = u*u - 4*v;
+    if(disc >= 0){
+      return [[(-u + Math.sqrt(disc))/2, 0], [(-u - Math.sqrt(disc))/2, 0]];
+    } else {
+      const r = Math.sqrt(-disc)/2;
+      return [[-u/2, r], [-u/2, -r]];
+    }
+  }
   function render(){
     const w = fitWidth(canvas), h = 280;
     const g = setupCanvas(canvas, w, h);
@@ -1783,28 +1796,37 @@ function makeBuffer(dur, fillFn){
     g.beginPath(); g.moveTo(cx, cy-R-10); g.lineTo(cx, cy+R+10); g.stroke();
     g.fillStyle = '#8a8d9a'; g.font='10px "Lucida Console", monospace'; g.fillText('z-plane', 8, 14);
     const ps = poles(c);
-    g.fillStyle = '#e85a7a';
+    g.strokeStyle='#e85a7a'; g.lineWidth=2;
     ps.forEach(([re,im])=>{
       g.beginPath();
       g.moveTo(cx + re*R - 5, cy - im*R - 5); g.lineTo(cx + re*R + 5, cy - im*R + 5);
       g.moveTo(cx + re*R + 5, cy - im*R - 5); g.lineTo(cx + re*R - 5, cy - im*R + 5);
-      g.strokeStyle='#e85a7a'; g.lineWidth=2; g.stroke();
+      g.stroke();
+    });
+    // Zeros (blue circles). The previous version drew only poles even
+    // though the caption advertised "pole-zero plot" -- a notch's
+    // unit-circle zeros (its salient feature) were missing.
+    const zs = zeros(c);
+    g.strokeStyle='#4a9de8'; g.lineWidth=1.6;
+    zs.forEach(([re,im])=>{
+      g.beginPath(); g.arc(cx + re*R, cy - im*R, 5, 0, 2*Math.PI); g.stroke();
     });
 
-    // Right: magnitude
+    // Right: magnitude. dB axis widened to +/-36 dB so high-Q peaking
+    // filters (Q up to 20) don't clip flat-topped at the old +/-24 limit.
     const rx0 = lw + 10, rw = w - rx0 - 12;
     const ry0 = 18, rh = h - 40;
+    const dbLim = 36;
     g.strokeStyle = '#2a2d3a';
-    // grid
-    for(let db = -24; db <= 24; db += 6){
-      const y = ry0 + (1 - (db+24)/48)*rh;
+    for(let db = -dbLim; db <= dbLim; db += 12){
+      const y = ry0 + (1 - (db+dbLim)/(2*dbLim))*rh;
       g.beginPath(); g.moveTo(rx0, y); g.lineTo(rx0+rw, y); g.stroke();
     }
     g.strokeStyle = '#e8a44a'; g.lineWidth=1.4; g.beginPath();
     for(let k=0;k<Nf;k++){
       const x = rx0 + (Math.log2(k+1)/Math.log2(Nf))*rw;
-      const db = Math.max(-24, Math.min(24, mag[k]));
-      const y = ry0 + (1 - (db+24)/48)*rh;
+      const db = Math.max(-dbLim, Math.min(dbLim, mag[k]));
+      const y = ry0 + (1 - (db+dbLim)/(2*dbLim))*rh;
       if(k===0) g.moveTo(x,y); else g.lineTo(x,y);
     }
     g.stroke();
@@ -1930,22 +1952,27 @@ function makeBuffer(dur, fillFn){
     g.stroke();
     g.fillStyle='#8a8d9a'; g.font='10px "Lucida Console", monospace'; g.fillText('impulse h[n]=a^n', rx0+4, 14);
 
-    // Magnitude response
+    // Magnitude response. Axis widened to +/-48 dB so the DC peak for
+    // a near 1 doesn't clip flat at the top (was +/-24 dB hiding the
+    // dramatic lowpass behaviour as a -> 1). Frequency axis now starts
+    // at k=0 (DC) instead of k=1, so the user sees the actual DC value.
     const mx0 = rx0 + rw + 24, mw = w - mx0 - 12;
     const my0 = 18, mh = h - 40;
+    const dbLim = 48;
     g.strokeStyle='#2a2d3a';
-    for(let db=-24; db<=24; db+=6){
-      const y = my0 + (1 - (db+24)/48)*mh;
+    for(let db=-dbLim; db<=dbLim; db+=12){
+      const y = my0 + (1 - (db+dbLim)/(2*dbLim))*mh;
       g.beginPath(); g.moveTo(mx0,y); g.lineTo(mx0+mw,y); g.stroke();
     }
     g.strokeStyle='#4a9de8'; g.lineWidth=1.3; g.beginPath();
     const Nf=256;
     for(let k=0;k<Nf;k++){
-      const wk = Math.PI*(k+1)/Nf;
+      const wk = Math.PI*k/(Nf-1);
       const mag2 = 1.0/(1.0 - 2.0*a*Math.cos(wk) + a*a);
       const db = 10*Math.log10(mag2);
-      const x = mx0 + (Math.log2(k+1)/Math.log2(Nf))*mw;
-      const y = my0 + (1 - (Math.max(-24,Math.min(24,db))+24)/48)*mh;
+      const x = mx0 + (k/(Nf-1))*mw;
+      const v = Math.max(-dbLim, Math.min(dbLim, db));
+      const y = my0 + (1 - (v+dbLim)/(2*dbLim))*mh;
       if(k===0) g.moveTo(x,y); else g.lineTo(x,y);
     }
     g.stroke();
@@ -2045,15 +2072,21 @@ function makeBuffer(dur, fillFn){
     g.stroke();
     g.fillStyle='#8a8d9a'; g.fillText('envelope (dB)', 8, y0 - 4);
   }
+  // Cache the most recent rendered buffer so slider tweaks don't wipe
+  // it from the canvas (rerender uses cached buf instead of clearing).
+  let lastBuf = null;
   function playImp(){
     const gVal = parseFloat(gS.value), wVal = parseFloat(wS.value);
     const buf = makeBuffer(4.0, (d, sr)=>{
       const x = new Float32Array(d.length);
       x[0] = 1.0;
-      const y = runFDN(x, sr, gVal, 1.0);
+      // Pass the wet slider through. Earlier this was hard-coded to 1.0
+      // so the wet slider silently did nothing on the impulse button.
+      const y = runFDN(x, sr, gVal, wVal);
       for(let i=0;i<d.length;i++) d[i] = y[i]*0.6;
     });
-    render(buf.getChannelData(0));
+    lastBuf = buf.getChannelData(0);
+    render(lastBuf);
     playBuffer(buf);
   }
   function playNz(){
@@ -2064,15 +2097,17 @@ function makeBuffer(dur, fillFn){
       const y = runFDN(x, sr, gVal, wVal);
       for(let i=0;i<d.length;i++) d[i] = y[i]*0.6;
     });
-    render(buf.getChannelData(0));
+    lastBuf = buf.getChannelData(0);
+    render(lastBuf);
     playBuffer(buf);
   }
-  gS.addEventListener('input', ()=>render());
-  wS.addEventListener('input', ()=>render());
+  function rerender(){ render(lastBuf || undefined); }
+  gS.addEventListener('input', rerender);
+  wS.addEventListener('input', rerender);
   bImp.addEventListener('click', playImp);
   bNz.addEventListener('click', playNz);
   bStop.addEventListener('click', stopActive);
-  window.addEventListener('resize', ()=>render());
+  window.addEventListener('resize', rerender);
   render();
 })();
 
@@ -2142,17 +2177,22 @@ function makeBuffer(dur, fillFn){
     g.stroke();
     g.fillStyle='#8a8d9a'; g.fillText('log envelope (dB)', 8, y0 - 4);
   }
+  // Cache the last plucked buffer so f/decay slider tweaks don't wipe
+  // the canvas back to "press pluck to hear".
+  let lastBuf = null;
   function play(){
     const freq = parseFloat(fS.value), dec = parseFloat(dS.value);
     const buf = makeBuffer(3.0, (d, sr)=>{
       const y = synth(freq, dec, sr, 3.0);
       for(let i=0;i<d.length;i++) d[i] = y[i]*0.5;
     });
-    render(buf.getChannelData(0));
+    lastBuf = buf.getChannelData(0);
+    render(lastBuf);
     playBuffer(buf);
   }
-  fS.addEventListener('input', ()=>render());
-  dS.addEventListener('input', ()=>render());
+  function rerender(){ render(lastBuf || undefined); }
+  fS.addEventListener('input', rerender);
+  dS.addEventListener('input', rerender);
   bP.addEventListener('click', play);
   bStop.addEventListener('click', stopActive);
   window.addEventListener('resize', ()=>render());
@@ -2261,19 +2301,22 @@ function makeBuffer(dur, fillFn){
     g.fillStyle='#8a8d9a'; g.font='11px "Lucida Console", monospace';
     g.fillText('compressor: in dB → out dB', cxa+4, cya-2);
 
-    // Right: EQ magnitude
+    // Right: EQ magnitude. Axis widened to +/-24 dB so the cascade can
+    // reach +12 dB on each band simultaneously (worst case ~+30 dB at
+    // a band centre) without the curve flat-topping at the old +/-12.
     const rx0 = w*0.52, rw = w - rx0 - 10;
     const ry0 = 10, rh = h - 30;
+    const eqLim = 24;
     g.strokeStyle='#2a2d3a';
-    for(let db=-12; db<=12; db+=3){
-      const y = ry0 + (1 - (db+12)/24)*rh;
+    for(let db=-eqLim; db<=eqLim; db+=6){
+      const y = ry0 + (1 - (db+eqLim)/(2*eqLim))*rh;
       g.beginPath(); g.moveTo(rx0, y); g.lineTo(rx0+rw, y); g.stroke();
     }
     g.strokeStyle='#4a9de8'; g.lineWidth=1.4; g.beginPath();
     for(let k=0;k<Nf;k++){
       const x = rx0 + (Math.log2(k+1)/Math.log2(Nf))*rw;
-      const dbV = Math.max(-12, Math.min(12, total[k]));
-      const y = ry0 + (1 - (dbV+12)/24)*rh;
+      const dbV = Math.max(-eqLim, Math.min(eqLim, total[k]));
+      const y = ry0 + (1 - (dbV+eqLim)/(2*eqLim))*rh;
       if(k===0) g.moveTo(x,y); else g.lineTo(x,y);
     }
     g.stroke();
